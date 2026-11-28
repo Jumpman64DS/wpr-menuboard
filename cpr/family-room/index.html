@@ -3,21 +3,28 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CPR Family Room</title>
 <style>
-html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden;cursor:none}
-#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#111;overflow:hidden;
+html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:hidden;cursor:none}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#1a120c;overflow:hidden;
   -webkit-transform-origin:0 0;transform-origin:0 0}
-#full{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#111;display:none}
+#wash{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:#1a120c}
+.wash{position:absolute;left:-8%;top:-8%;width:116%;height:116%;opacity:0;
+  -o-object-fit:cover;object-fit:cover;-webkit-filter:blur(26px) brightness(.38) saturate(.9);filter:blur(26px) brightness(.38) saturate(.9);
+  transition:opacity .9s ease}
+.wash.on{opacity:1}
+#washDim{position:absolute;left:0;top:0;width:1920px;height:1080px;background:rgba(0,0,0,.28)}
+#full{position:absolute;left:0;top:0;width:1920px;height:1080px;background:transparent;display:none}
 #full.cover{-o-object-fit:cover;object-fit:cover}
 #full.contain{-o-object-fit:contain;object-fit:contain}
-#gallery{display:none;position:absolute;left:0;top:0;width:1920px;height:1080px;background:#111;overflow:hidden}
-.tile{position:absolute;overflow:hidden;background:#111;opacity:0}
+#gallery{display:none;position:absolute;left:0;top:0;width:1920px;height:1080px;background:transparent;overflow:hidden}
+.tile{position:absolute;overflow:hidden;background:transparent;opacity:0}
 .tile.on{opacity:1;transition:left .8s ease,top .8s ease,width .8s ease,height .8s ease,transform .8s ease,opacity .7s ease}
 .tile img.fg{position:absolute;left:0;top:0;width:100%;height:100%}
-.tile img.bg{display:none;position:absolute;left:-12%;top:-12%;width:124%;height:124%;-webkit-filter:blur(18px);filter:blur(18px)}
+.tile img.bg{display:none;position:absolute;left:-14%;top:-14%;width:128%;height:128%;-webkit-filter:blur(22px) brightness(.4);filter:blur(22px) brightness(.4)}
 .tile.zoom img.bg{display:block;-o-object-fit:cover;object-fit:cover}
 .tile.zoom img.fg{left:5%;top:5%;width:90%;height:90%;-o-object-fit:contain;object-fit:contain}
 </style></head><body>
 <div id="stage">
+  <div id="wash"><img id="wash0" class="wash" alt=""><img id="wash1" class="wash" alt=""><div id="washDim"></div></div>
   <img id="full" alt="">
   <div id="gallery"></div>
 </div>
@@ -25,6 +32,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hid
 // CPR Family Room lobby. Loops all day. ?speed=30 runs faster. ?part=candids jumps to a segment.
 (function () {
   var stage = document.getElementById('stage'), full = document.getElementById('full'), gallery = document.getElementById('gallery');
+  var washEls = [document.getElementById('wash0'), document.getElementById('wash1')], washOn = 0;
   var q = {}; (location.search.replace('?', '').split('&')).forEach(function (p) { if (p) { var kv = p.split('='); q[kv[0]] = decodeURIComponent(kv[1] || ''); } });
   var SPEED = parseFloat(q.speed) || 1;
   var manifest = { candids: [], spotlight: [] };
@@ -75,8 +83,17 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hid
     var fx = p.fx != null ? p.fx : 0.5, fy = p.fy != null ? p.fy : (p.h > p.w ? 0.3 : 0.5);
     return (fx * 100) + '% ' + (fy * 100) + '%';
   }
+  function setWash(src) {
+    if (!src) return;
+    var cur = washEls[washOn];
+    if (cur.getAttribute('src') === src && cur.className.indexOf('on') >= 0) return;
+    var next = washOn ? 0 : 1, el = washEls[next];
+    el.src = src;
+    setTimeout(function () { el.className = 'wash on'; cur.className = 'wash'; washOn = next; }, 40);
+  }
   function showFull(src, fitName) {
     clearGallery();
+    setWash(src);
     full.className = fitName;
     full.style.display = 'block';
     full.src = src;
@@ -107,7 +124,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hid
     tile.className = 'tile' + (s.zoom ? ' zoom' : '') + (snap ? '' : ' on');
     var fg = tile.getElementsByClassName('fg')[0];
     var fit = s.fit || 'contain';
-    var pos = objectPos(tile.photo);
+    var pos = s.pos === 'top' ? '50% 8%' : objectPos(tile.photo);
     fg.style.objectFit = fit; fg.style.webkitObjectFit = fit;
     fg.style.objectPosition = pos; fg.style.webkitObjectPosition = pos;
     if (!snap) tile.style.transition = '';
@@ -133,6 +150,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hid
       tile._slot = s;
     }
     for (var file in tiles) { if (!keep[file]) stale.push(tiles[file]); }
+    if (photos[0]) setWash(photos[0].file);
     gallery.offsetWidth;
     setTimeout(function () {
       for (i = 0; i < photos.length; i++) {
@@ -203,13 +221,13 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hid
       if (name === 'grid') {
         photos = takeN('land16', 4, []);
         if (photos.length === 4) {
-          slots = [{x:0,y:0,w:960,h:540,fit:'cover'},{x:960,y:0,w:960,h:540,fit:'cover'},{x:0,y:540,w:960,h:540,fit:'cover'},{x:960,y:540,w:960,h:540,fit:'cover'}];
+          slots = [{x:14,y:14,w:939,h:519,fit:'cover'},{x:967,y:14,w:939,h:519,fit:'cover'},{x:14,y:547,w:939,h:519,fit:'cover'},{x:967,y:547,w:939,h:519,fit:'cover'}];
           layout = true;
         } else {
           putBack(photos);
           photos = takeN('land', 4, []);
           if (photos.length === 4) {
-            slots = [{x:240,y:0,w:720,h:540,fit:'contain'},{x:960,y:0,w:720,h:540,fit:'contain'},{x:240,y:540,w:720,h:540,fit:'contain'},{x:960,y:540,w:720,h:540,fit:'contain'}];
+            slots = [{x:14,y:14,w:939,h:519,fit:'cover',pos:'top'},{x:967,y:14,w:939,h:519,fit:'cover',pos:'top'},{x:14,y:547,w:939,h:519,fit:'cover',pos:'top'},{x:967,y:547,w:939,h:519,fit:'cover',pos:'top'}];
             layout = true;
           } else putBack(photos);
         }
@@ -223,17 +241,17 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hid
         if (photos.length >= 3) {
           if (port) {
             slots = [
-              {x:20,y:20,w:760,h:1040,fit:'contain'},
-              {x:810,y:20,w:1085,h:640,fit:'contain'},
-              {x:810,y:690,w:1085,h:370,fit:'contain'}
+              {x:14,y:14,w:780,h:1052,fit:'contain'},
+              {x:808,y:14,w:1098,h:618,fit:'cover',pos:'top'},
+              {x:808,y:646,w:1098,h:420,fit:'contain'}
             ];
             photos = [port];
             for (var n = 0; n < uniq.length && photos.length < 3; n++) { if (uniq[n].file !== port.file) photos.push(uniq[n]); }
           } else {
             slots = [
-              {x:20,y:20,w:1180,h:860,fit:'contain'},
-              {x:1230,y:20,w:670,h:500,fit:'contain'},
-              {x:1230,y:550,w:670,h:510,fit:'contain'}
+              {x:14,y:14,w:1248,h:700,fit:'cover',pos:'top'},
+              {x:1276,y:14,w:630,h:472,fit:'cover',pos:'top'},
+              {x:1276,y:500,w:630,h:566,fit:'contain'}
             ];
           }
           layout = true;
