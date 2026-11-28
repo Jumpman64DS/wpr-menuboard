@@ -171,7 +171,6 @@
     }
   },
   "ads": [
-    { "file": "ads/drive/1eLCZFpzvL6gVBQaGWe4ekgt3Z_Uh86As.jpg", "seconds": 10 },
     { "file": "ads/drive/1ru9VuAAY0pRAZ8KDcWaecDYs7grIekV0.jpg", "seconds": 10 },
     { "file": "ads/drive/1A2oQJKkIrCHphr1JCznOjK_M7uD30my2.jpg", "start": "11-27", "end": "12-25", "seconds": 10 },
     { "file": "ads/drive/1OlbcYArlrFqAVN-KtA9-ddw70gjBJbKB.jpg", "seconds": 10 },
@@ -212,7 +211,6 @@
     { "file": "ads/drive/1IYmC2IdGRubJo4-7O1HWRzDrVk_bKyjs.jpg", "seconds": 10 },
     { "file": "ads/drive/1PYziS_c6WRKW7HdVerZhsDJJSJ7iSGa_.jpg", "seconds": 10 },
     { "file": "ads/drive/1kD11ojO7d5ZfvcfSZRcY4nJaPV0kxQ3p.jpg", "seconds": 10 },
-    { "file": "ads/drive/13rQhkZQkTVoqBmO4hsXNsLULVUfh5QT0.jpg", "seconds": 10 },
     { "file": "ads/drive/1-RXiEfEHHlv3Z11BiXOGPS3HK_BaDrGg.jpg", "seconds": 10 },
     { "file": "ads/drive/1BrP9ar208imzc_WbFJGQgb0FflH_cZ09.jpg", "seconds": 10 },
     { "file": "ads/drive/1mN42W9PT16gcaRlKYC1dcD3MmQtRcJ5U.jpg", "seconds": 10 },
@@ -227,15 +225,8 @@
     { "file": "ads/drive/1WifFTOtdmol58_rkyZQCV5-S37yfH912.jpg", "seconds": 10 },
     { "file": "ads/drive/1JdLFR1ihgTA2EUptlaIzHHDKO1QJZNhs.jpg", "seconds": 10 },
     { "file": "ads/drive/1MK613v8o2J0McVFA8Q-2q4xAUYisiF8J.jpg", "seconds": 10 },
-    { "file": "ads/drive/1m-G9sIC598YWBpHCOfbhG8zDEnsBYAFQ.jpg", "seconds": 10 },
     { "file": "ads/drive/1FMLcRTWY_Sq8FBphvVF1LE_-Ij-tdDM1.jpg", "seconds": 10 },
     { "file": "ads/drive/1elvwzlQ8Pt0n3r0atwgaiklaQb3SCD3U.jpg", "seconds": 10 },
-    { "file": "ads/drive/1Oi0OMxvGV2ZQ192-Tu8ySOL4IdZxofjZ.jpg", "seconds": 10 },
-    { "file": "ads/drive/1u0ABxHsItwf4-Jigo4-BNUWQrKDLTFMN.jpg", "seconds": 10 },
-    { "file": "ads/drive/1tJrZkzqhL0pLgJslf6rBLAbPtFEp8M1U.jpg", "seconds": 10 },
-    { "file": "ads/drive/1oDHTbPKRQ-DNZzNhqM3dn-QW58YMQObc.jpg", "seconds": 10 },
-    { "file": "ads/drive/1MtNKV1IPjmZCI9yiIzCqvlOxn9HdkwJ6.jpg", "seconds": 10 },
-    { "file": "ads/drive/1tz0wTwWOqGeDZD0M0KtPcI7tUmDIQ8BI.jpg", "seconds": 10 },
-    { "file": "ads/drive/1vSp2-Eo6AS-yIE3s-2u03Fox46NBHlqn.jpg", "seconds": 5 }
+    { "file": "ads/drive/1Oi0OMxvGV2ZQ192-Tu8ySOL4IdZxofjZ.jpg", "seconds": 10 }
   ]
 }
