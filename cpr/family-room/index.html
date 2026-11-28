@@ -1,0 +1,130 @@
+<!doctype html>
+<html><head><link rel="icon" href="data:,"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CPR Family Room</title>
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden;cursor:none}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#111;overflow:hidden;
+  -webkit-transform-origin:0 0;transform-origin:0 0}
+#full{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#111;display:none}
+#full.cover{-o-object-fit:cover;object-fit:cover}
+#full.contain{-o-object-fit:contain;object-fit:contain}
+#collage{display:none;position:absolute;left:0;top:0;width:1920px;height:1080px;background:#000}
+#headline{position:absolute;left:0;top:0;width:1920px;height:84px;line-height:84px;text-align:center;
+  color:#fff;background:#24180f;font:600 42px Arial,Helvetica,sans-serif;letter-spacing:1px}
+.cell{position:absolute;width:960px;height:498px;overflow:hidden;background:#111}
+.cell img{width:100%;height:100%;-o-object-fit:cover;object-fit:cover}
+#c0{left:0;top:84px}#c1{left:960px;top:84px}#c2{left:0;top:582px}#c3{left:960px;top:582px}
+</style></head><body>
+<div id="stage">
+  <img id="full" alt="">
+  <div id="collage">
+    <div id="headline">Candids</div>
+    <div class="cell" id="c0"></div>
+    <div class="cell" id="c1"></div>
+    <div class="cell" id="c2"></div>
+    <div class="cell" id="c3"></div>
+  </div>
+</div>
+<script>
+// CPR Family Room lobby. Loops all day. ?speed=30 runs faster. ?part=candids jumps to a segment.
+(function () {
+  var stage = document.getElementById('stage'), full = document.getElementById('full'), collage = document.getElementById('collage');
+  var cells = [0, 1, 2, 3].map(function (i) { return document.getElementById('c' + i); });
+  var q = {}; (location.search.replace('?', '').split('&')).forEach(function (p) { if (p) { var kv = p.split('='); q[kv[0]] = decodeURIComponent(kv[1] || ''); } });
+  var SPEED = parseFloat(q.speed) || 1;
+  var manifest = { candids: [], spotlight: [] };
+  var segments = [
+    { id: 'mission', kind: 'full', src: 'mission-vision.jpg', seconds: 20 },
+    { id: 'candids', kind: 'collage', seconds: 120, step: 20 },
+    { id: 'party', kind: 'full', src: 'party-room.jpg', seconds: 30 },
+    { id: 'spotlight', kind: 'fit', seconds: 120, step: 20 },
+    { id: 'logo', kind: 'full', src: 'logo-history.jpg', seconds: 20 },
+    { id: 'rewards', kind: 'full', src: '../../ads/fz-rewards-explain-cottleville.jpg', seconds: 30 }
+  ];
+  var idx = 0, token = 0;
+  if (q.part) { for (var s = 0; s < segments.length; s++) { if (segments[s].id === q.part) idx = s; } }
+
+  function fit() {
+    var w = window.innerWidth || document.documentElement.clientWidth, h = window.innerHeight || document.documentElement.clientHeight;
+    var sc = Math.min(w / 1920, h / 1080), x = (w - 1920 * sc) / 2, y = (h - 1080 * sc) / 2;
+    var t = 'translate(' + x + 'px,' + y + 'px) scale(' + sc + ')';
+    stage.style.webkitTransform = t; stage.style.transform = t;
+  }
+  fit(); window.onresize = fit;
+
+  function wait(sec, cb) { setTimeout(cb, sec * 1000 / SPEED); }
+  function shuffle(list) {
+    var a = list.slice(), i, j, t;
+    for (i = a.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function pick(list, n) {
+    var out = [], bag = [];
+    if (!list.length) return out;
+    while (out.length < n) { if (!bag.length) bag = shuffle(list); out.push(bag.pop()); }
+    return out;
+  }
+  function showFull(src, fitName) {
+    collage.style.display = 'none';
+    full.className = fitName;
+    full.style.display = 'block';
+    full.src = src;
+  }
+  function showCollage(files) {
+    full.style.display = 'none';
+    full.removeAttribute('src');
+    collage.style.display = 'block';
+    for (var i = 0; i < 4; i++) {
+      cells[i].innerHTML = '';
+      if (!files[i]) continue;
+      var img = document.createElement('img');
+      img.alt = '';
+      img.src = files[i];
+      cells[i].appendChild(img);
+    }
+  }
+  function play(done) {
+    var seg = segments[idx];
+    idx = (idx + 1) % segments.length;
+    var mine = ++token;
+    function finish() { if (mine === token) done(); }
+    if (seg.kind === 'full') { showFull(seg.src, 'cover'); wait(seg.seconds, finish); return; }
+    if (seg.kind === 'fit') {
+      var shots = pick(manifest.spotlight || [], Math.round(seg.seconds / seg.step));
+      if (!shots.length) { finish(); return; }
+      var n = 0;
+      (function one() {
+        if (mine !== token) return;
+        if (n >= shots.length) { finish(); return; }
+        showFull(shots[n], 'contain'); n++;
+        wait(seg.step, one);
+      })();
+      return;
+    }
+    var framesNeeded = Math.round(seg.seconds / seg.step);
+    var chosen = pick(manifest.candids || [], framesNeeded * 4);
+    if (!chosen.length) { finish(); return; }
+    var f = 0;
+    (function frame() {
+      if (mine !== token) return;
+      if (f >= framesNeeded) { finish(); return; }
+      showCollage(chosen.slice(f * 4, f * 4 + 4)); f++;
+      wait(seg.step, frame);
+    })();
+  }
+  function loop() { play(loop); }
+  function loadManifest(then) {
+    var x = new XMLHttpRequest();
+    x.open('GET', 'manifest.json?t=' + new Date().getTime(), true);
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      if (x.status === 200) { try { var j = JSON.parse(x.responseText); if (j) manifest = j; } catch (e) {} }
+      if (then) then();
+    };
+    try { x.send(); } catch (e) { if (then) then(); }
+  }
+  loadManifest(loop);
+  setInterval(function () { loadManifest(); }, 24 * 60 * 60 * 1000);
+})();
+</script></body></html>

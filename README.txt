@@ -107,3 +107,15 @@ STORE-ONLY ADS
   FZ Rewards 1, FZ Rewards 2, FZ Birthday Packages, FZ Check it Out, FZ Check it Out Group Pic,
   FZ Good Times, FZ Logo, FZ Rewards Explain, and the Cottleville Wristband Info Screen (5 s).
   Senior Discount 2025 was not added. It is the same picture as Senior Happy Hour 2025, which both TVs play.
+
+FAMILY ROOM TV (CPR lobby)
+  Loops all day. Open hours and closing windows do not apply.
+  https://jumpman64ds.github.io/wpr-menuboard/cpr/family-room/
+  Order: Mission & Vision (20 s), Candids (a 2x2 collage, a new set every 20 s, for 120 s),
+  Party Room (30 s), Team Member Spotlight (one photo at a time, 20 s, for 120 s, letterboxed),
+  Logo History (20 s), FZ Rewards Explain (30 s).
+  Candids and spotlight photos stay in the public Drive folders. The "Family Room photos"
+  GitHub Action lists those folders every Sunday at about 6 AM Central (and when someone
+  runs it by hand), saves JPEGs under cpr/family-room/photos/, and updates manifest.json.
+  The page reads that file when it loads and again once a day, so a new photo shows up
+  without reloading the TV. Add or remove pictures in Drive; do not commit the photos by hand.
