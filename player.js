@@ -133,6 +133,23 @@
   }
 
   function wait(sec, cb) { document.body.setAttribute('data-log', logArr.join(';')); setTimeout(cb, sec * 1000 / SPEED); }
+  // A video with no "seconds" plays through. If it errors or stops advancing, skip after 3 minutes.
+  function playUntilEnd(el, file) {
+    var done = false, timer;
+    function go(why) {
+      if (done) { return; }
+      done = true;
+      clearTimeout(timer);
+      if (why) { logArr.push(why + ' ' + file); }
+      step();
+    }
+    function arm() { clearTimeout(timer); timer = setTimeout(function () { go('STALLED'); }, 3 * 60 * 1000); }
+    el.addEventListener('timeupdate', arm);
+    el.addEventListener('ended', function () { go(); });
+    el.addEventListener('error', arm);
+    arm();
+    if (el.ended) { go(); }
+  }
 
   function step() {
     if (!sched) { loadSchedule(function () { wait(sched ? 0 : 5, step); }); return; }
@@ -159,12 +176,13 @@
     else { clearStage(); lastFile = ''; dbg.textContent = 'time: ' + stamp + '\ndeck: ' + pick.deck + ' (no slides)'; logArr.push('blank'); wait(10, step); return; }
     lastFile = item.file;
     preload(peekFile(deck, adList));   // fetch and decode the following slide while this one is up
-    var secs = item.seconds || (kind === 'ad' ? (sched.adSeconds || 10) : 10), isVid = isVideo(item.file), auto = isVid && !item.seconds;
+    var isVid = isVideo(item.file), hasSeconds = item.seconds != null && item.seconds !== '';
+    var secs = hasSeconds ? item.seconds : 10;   // pictures with a blank Seconds cell use 10s; videos do not
     dbg.textContent = 'time: ' + stamp + '\ndeck: ' + pick.deck + '  (' + pick.why + ')\nshowing: ' + kind + ' - ' + item.file;
     logArr.push(pick.deck + '|' + kind + '|' + item.file);
     show(item.file, function (ok, el) {
       if (!ok) { logArr.push('SKIPPED ' + item.file); wait(1, step); return; }
-      if (auto && el && el.duration && isFinite(el.duration)) { secs = Math.ceil(el.duration * 10) / 10 + 0.2; }   // videos with no "seconds" play to their end
+      if (isVid && !hasSeconds) { playUntilEnd(el, item.file); return; }
       wait(secs, step); });
   }
 

@@ -57,7 +57,8 @@ HOW TO UPDATE (plain language)
                         use a new name and change that deck's "file" in schedule.json; "seconds": 10).
   Ads are managed in the TV Ad Manager sheet and the Drive folders (see HOW TO MANAGE ADS).
                         Do not edit the "ads" list by hand; the Sunday sync rewrites it.
-  Ad length:            default "adSeconds": 10 for pictures. A video with no "seconds" plays to its end.
+  Ad length:            default "adSeconds": 10 for pictures. A video with no "seconds" plays to its end
+                        (if it errors or stalls, the player skips it after about 3 minutes).
                         The sheet's Seconds column sets the length.
   Ads by deck:          every deck with "ads": true uses the shared list; "ads": false shows no ads (menu deck).
                         (A deck may also have its own "extraAds" list; none do now.)
@@ -109,7 +110,8 @@ HOW TO MANAGE ADS
   A general FunZone ad can go in Both Stores. An ad for one specific FunZone game stays in that
   store's folder. Do not lock an ad to a store because its name says FunZone; move the file.
   On the sheet row: On (checkbox), Start and End as MM-DD or blank, Seconds (blank pictures use 10;
-  a blank video plays to the end). The Sunday sync (also runnable by hand) downloads the files and
+  a blank video plays to the end, or is skipped after about 3 minutes if it errors or stalls).
+  The Sunday sync (also runnable by hand) downloads the files and
   republishes. GitHub Pages updates in about a minute, and the TV picks it up within about 5 minutes.
   A new file dropped in a folder with no sheet row is still played (on, 10 seconds). To have the
   sync add that row itself, create a Google service account, share the sheet with it as Editor,
