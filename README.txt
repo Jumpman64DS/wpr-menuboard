@@ -31,8 +31,9 @@ AD ON/OFF AND DATE WINDOWS (all optional, per ad line in the "ads" list)
                             TV's own date. A window may wrap over New Year (e.g. "12-15" to "01-05").
                             Give both start and end, or neither.
   "seconds": 5              overrides the length for that ad (the Wristband ad uses 5).
-  "stores": ["wpr"]         optional. Leave it off and both stores play the ad.
-                            ["wpr"] is the Wentzville TV only. ["cpr"] is the Cottleville TV only.
+  "stores": ["wpr"]         written by the ad sync from the Drive folder the file is in.
+                            Leave it off and both stores play the ad. ["wpr"] is Wentzville only.
+                            ["cpr"] is Cottleville only. The folder decides; the ad name does not.
   Example: { "file": "ads/christmas.jpg", "start": "11-27", "end": "12-25" }
 
 SEASONAL / MANAGED ADS (currently in the list)
@@ -54,13 +55,10 @@ HOW TO UPDATE (plain language)
   Pages republishes in about a minute and the TV picks it up within about 5 minutes.
   Change a price slide: upload a new 1920x1080 .jpg/.png to slides/ (same file name replaces it, or
                         use a new name and change that deck's "file" in schedule.json; "seconds": 10).
-  Add an ad:            upload the picture (.jpg/.png) or video (.mp4/.webm) to ads/ (lowercase,
-                        hyphens, no spaces/symbols in the name), then add a line to the "ads" list in
-                        schedule.json:   { "file": "ads/new-ad.jpg" },
-                        Ads play in list order, one after each price slide.
-  Remove an ad:         delete its line from the "ads" list, or set "enabled": false to park it.
-  Ad length:            default "adSeconds": 10 for pictures. Videos with no "seconds" play to their end.
-                        Give any ad its own time:  { "file": "ads/x.jpg", "seconds": 20 }
+  Ads are managed in the TV Ad Manager sheet and the Drive folders (see HOW TO MANAGE ADS).
+                        Do not edit the "ads" list by hand; the Sunday sync rewrites it.
+  Ad length:            default "adSeconds": 10 for pictures. A video with no "seconds" plays to its end.
+                        The sheet's Seconds column sets the length.
   Ads by deck:          every deck with "ads": true uses the shared list; "ads": false shows no ads (menu deck).
                         (A deck may also have its own "extraAds" list; none do now.)
   Add a holiday:        add a line to "holidays":
@@ -95,18 +93,28 @@ COTTLEVILLE MARKETING TV (CPR)
   6th ad for 10 s. Closing windows match Wentzville (menu 30 s, then one ad; Saturday close is menu only).
   After closing until 10:30 PM is the non-open deck (menu plus ads). Blank outside those windows.
   Holidays and ad date windows work the same way. On a holiday the Cottleville screen stays on ads.
-  The ad list is kept in BOTH schedule.json and cpr/schedule.json. Add a new ad line to both.
-  The "stores" field decides which TV plays it.
+  The Sunday ad sync rewrites the ads list in schedule.json from the Wentzville tab, and
+  cpr/schedule.json from the Cottleville Marketing tab. Hours, price slides, and closing windows
+  stay as they are in those files.
 
-STORE-ONLY ADS
-  No "stores" field: both TVs. That includes the new shared ads Catering 2, Catering Logo,
-  Don't Feel Like Cooking 3, Feed the Team, Rough Day 4, Family Time 2, and Gift Cards.
-  Wentzville only ["wpr"]: the FunZone / FZ ads that were already on this board, the Wentzville
-  Wristband Info Screen, and Locally Owned Wentzville.
-  Cottleville only ["cpr"]: Detonate, FZ Spongebob Dynamic Duo, FZ Rilix Coaster, Locally Owned Cottleville,
-  FZ Rewards 1, FZ Rewards 2, FZ Birthday Packages, FZ Check it Out, FZ Check it Out Group Pic,
-  FZ Good Times, FZ Logo, FZ Rewards Explain, and the Cottleville Wristband Info Screen (5 s).
-  Senior Discount 2025 was not added. It is the same picture as Senior Happy Hour 2025, which both TVs play.
+HOW TO MANAGE ADS
+  Staff change ads in Google Drive and the TV Ad Manager sheet, not in the repo.
+  Sheet: TV Ad Manager
+  https://docs.google.com/spreadsheets/d/1KxI0vXzZNd9DsTnbP5AiXnbbcJjRIxTpRw7Poz6cj_8
+  Tabs: Wentzville, and Cottleville Marketing.
+  Put the file in one Drive folder. The folder decides which TV plays it:
+    Both Stores        Wentzville and Cottleville
+    Wentzville Only    Wentzville TV only
+    Cottleville Only   Cottleville TV only
+  A general FunZone ad can go in Both Stores. An ad for one specific FunZone game stays in that
+  store's folder. Do not lock an ad to a store because its name says FunZone; move the file.
+  On the sheet row: On (checkbox), Start and End as MM-DD or blank, Seconds (blank pictures use 10;
+  a blank video plays to the end). The Sunday sync (also runnable by hand) downloads the files and
+  republishes. GitHub Pages updates in about a minute, and the TV picks it up within about 5 minutes.
+  A new file dropped in a folder with no sheet row is still played (on, 10 seconds). To have the
+  sync add that row itself, create a Google service account, share the sheet with it as Editor,
+  and save its JSON key as the repository secret GOOGLE_SA_JSON. Until that secret exists, add the
+  row by hand; the ad still plays.
 
 FAMILY ROOM TV (CPR lobby)
   Loops all day. Open hours and closing windows do not apply.
