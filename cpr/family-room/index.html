@@ -8,20 +8,20 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
   -webkit-transform-origin:0 0;transform-origin:0 0}
 #wash{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:#1a120c}
 .wash{position:absolute;left:-8%;top:-8%;width:116%;height:116%;opacity:0;
-  -o-object-fit:cover;object-fit:cover;-webkit-filter:blur(26px) brightness(.38) saturate(.9);filter:blur(26px) brightness(.38) saturate(.9);
+  -o-object-fit:cover;object-fit:cover;-webkit-filter:blur(16px) brightness(.82) saturate(1.2);filter:blur(16px) brightness(.82) saturate(1.2);
   transition:opacity .9s ease}
 .wash.on{opacity:1}
-#washDim{position:absolute;left:0;top:0;width:1920px;height:1080px;background:rgba(0,0,0,.28)}
+#washDim{position:absolute;left:0;top:0;width:1920px;height:1080px;background:rgba(0,0,0,.22);transition:background-color .9s ease}
 #full{position:absolute;left:0;top:0;width:1920px;height:1080px;background:transparent;display:none}
 #full.cover{-o-object-fit:cover;object-fit:cover}
-#full.contain{-o-object-fit:contain;object-fit:contain}
+#full.contain{-o-object-fit:contain;object-fit:contain;-webkit-filter:drop-shadow(0 12px 26px rgba(0,0,0,.4));filter:drop-shadow(0 12px 26px rgba(0,0,0,.4))}
 #gallery{display:none;position:absolute;left:0;top:0;width:1920px;height:1080px;background:transparent;overflow:hidden}
-.tile{position:absolute;overflow:hidden;background:transparent;opacity:0}
+.tile{position:absolute;overflow:hidden;background:transparent;opacity:0;box-shadow:0 10px 28px rgba(0,0,0,.4)}
 .tile.on{opacity:1;transition:left .8s ease,top .8s ease,width .8s ease,height .8s ease,transform .8s ease,opacity .7s ease}
 .tile img.fg{position:absolute;left:0;top:0;width:100%;height:100%}
-.tile img.bg{display:none;position:absolute;left:-14%;top:-14%;width:128%;height:128%;-webkit-filter:blur(22px) brightness(.4);filter:blur(22px) brightness(.4)}
+.tile img.bg{display:none;position:absolute;left:-10%;top:-10%;width:120%;height:120%;-webkit-filter:blur(16px) brightness(.82) saturate(1.2);filter:blur(16px) brightness(.82) saturate(1.2)}
 .tile.zoom img.bg{display:block;-o-object-fit:cover;object-fit:cover}
-.tile.zoom img.fg{left:5%;top:5%;width:90%;height:90%;-o-object-fit:contain;object-fit:contain}
+.tile.zoom img.fg{left:5%;top:5%;width:90%;height:90%;-o-object-fit:contain;object-fit:contain;-webkit-filter:drop-shadow(0 14px 30px rgba(0,0,0,.45));filter:drop-shadow(0 14px 30px rgba(0,0,0,.45))}
 </style></head><body>
 <div id="stage">
   <div id="wash"><img id="wash0" class="wash" alt=""><img id="wash1" class="wash" alt=""><div id="washDim"></div></div>
@@ -83,17 +83,49 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
     var fx = p.fx != null ? p.fx : 0.5, fy = p.fy != null ? p.fy : (p.h > p.w ? 0.3 : 0.5);
     return (fx * 100) + '% ' + (fy * 100) + '%';
   }
-  function setWash(src) {
-    if (!src) return;
-    var cur = washEls[washOn];
-    if (cur.getAttribute('src') === src && cur.className.indexOf('on') >= 0) return;
-    var next = washOn ? 0 : 1, el = washEls[next];
-    el.src = src;
-    setTimeout(function () { el.className = 'wash on'; cur.className = 'wash'; washOn = next; }, 40);
+  var lumCache = {};
+  function washLook(L) {
+    var bright = 0.82, overlay = 0.22;
+    if (L != null && L < 0.28) {
+      bright = Math.min(2.6, 0.36 / Math.max(L, 0.05));
+      overlay = Math.max(0.06, 0.22 * (L / 0.28));
+    }
+    return { filter: 'blur(16px) brightness(' + bright.toFixed(2) + ') saturate(1.2)', overlay: overlay };
   }
-  function showFull(src, fitName) {
+  function applyLook(el, L) {
+    var look = washLook(L == null ? 0.45 : L);
+    el.style.webkitFilter = look.filter; el.style.filter = look.filter;
+    document.getElementById('washDim').style.background = 'rgba(0,0,0,' + look.overlay.toFixed(2) + ')';
+  }
+  function sampleLum(src, cb) {
+    if (lumCache[src] != null) { cb(lumCache[src]); return; }
+    var im = new Image();
+    im.onload = function () {
+      var L = 0.45;
+      try {
+        var c = document.createElement('canvas'), g, d, i, sum = 0, n = 0;
+        c.width = 16; c.height = 16; g = c.getContext('2d');
+        g.drawImage(im, 0, 0, 16, 16); d = g.getImageData(0, 0, 16, 16).data;
+        for (i = 0; i < d.length; i += 4) { sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; n++; }
+        if (n) L = sum / n / 255;
+      } catch (e) {}
+      lumCache[src] = L; cb(L);
+    };
+    im.onerror = function () { cb(0.45); };
+    im.src = src;
+  }
+  function setWash(src, lum) {
+    if (!src) return;
+    if (lum != null) lumCache[src] = lum;
+    var cur = washEls[washOn];
+    if (cur.getAttribute('src') === src && cur.className.indexOf('on') >= 0) { applyLook(cur, lumCache[src]); return; }
+    var next = washOn ? 0 : 1, el = washEls[next];
+    function go(L) { applyLook(el, L); el.src = src; setTimeout(function () { el.className = 'wash on'; cur.className = 'wash'; washOn = next; }, 40); }
+    if (lumCache[src] != null) go(lumCache[src]); else sampleLum(src, go);
+  }
+  function showFull(src, fitName, lum) {
     clearGallery();
-    setWash(src);
+    setWash(src, lum);
     full.className = fitName;
     full.style.display = 'block';
     full.src = src;
@@ -122,9 +154,13 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
     var tr = 'rotate(' + rot + 'deg) scale(' + scale + ')';
     tile.style.webkitTransform = tr; tile.style.transform = tr;
     tile.className = 'tile' + (s.zoom ? ' zoom' : '') + (snap ? '' : ' on');
-    var fg = tile.getElementsByClassName('fg')[0];
+    var fg = tile.getElementsByClassName('fg')[0], bg = tile.getElementsByClassName('bg')[0];
     var fit = s.fit || 'contain';
     var pos = s.pos === 'top' ? '50% 8%' : objectPos(tile.photo);
+    if (s.zoom && bg) {
+      var look = washLook(tile.photo.lum != null ? tile.photo.lum : 0.45);
+      bg.style.webkitFilter = look.filter; bg.style.filter = look.filter;
+    }
     fg.style.objectFit = fit; fg.style.webkitObjectFit = fit;
     fg.style.objectPosition = pos; fg.style.webkitObjectPosition = pos;
     if (!snap) tile.style.transition = '';
@@ -150,7 +186,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
       tile._slot = s;
     }
     for (var file in tiles) { if (!keep[file]) stale.push(tiles[file]); }
-    if (photos[0]) setWash(photos[0].file);
+    if (photos[0]) setWash(photos[0].file, photos[0].lum);
     gallery.offsetWidth;
     setTimeout(function () {
       for (i = 0; i < photos.length; i++) {
@@ -215,6 +251,14 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
     function putBack(list) { deck = deck.concat(list); }
     function beat() {
       if (mine !== token || remain <= 0.4) { clearGallery(); if (mine === token) done(); return; }
+      if (q.photo && stepN === 0) {
+        var pinned = null, pi;
+        for (pi = 0; pi < all.length; pi++) { if (all[pi].file.indexOf(q.photo) >= 0) pinned = all[pi]; }
+        if (pinned) {
+          render([pinned], [{x:0,y:0,w:1920,h:1080,fit:'contain',zoom:true,scale:1}]);
+          remain -= 6; stepN++; wait(6, beat); return;
+        }
+      }
       var dur = durs[stepN % durs.length];
       if (dur > remain) dur = remain;
       var name = plan[stepN % plan.length], layout = null, photos, slots;
@@ -307,8 +351,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
       (function one() {
         if (mine !== token) return;
         if (n >= shots.length) { finish(); return; }
-        showFull(typeof shots[n] === 'string' ? shots[n] : shots[n].file, 'contain');
-        if (shots[n + 1]) { var im = new Image(); im.src = typeof shots[n + 1] === 'string' ? shots[n + 1] : shots[n + 1].file; }
+        var shot = photo(shots[n]);
+        showFull(shot.file, 'contain', shot.lum);
+        if (shots[n + 1]) { var im = new Image(); im.src = photo(shots[n + 1]).file; }
         n++;
         wait(seg.step, one);
       })();

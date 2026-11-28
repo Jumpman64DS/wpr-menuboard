@@ -5,595 +5,810 @@
       "w": 1920,
       "h": 2560,
       "fx": 0.5,
-      "fy": 0.3
+      "fy": 0.3,
+      "lum": 0.555
     },
     {
       "file": "photos/candids/104HbsCONxyVWjlS9UazstleIWELqTHnU.jpg",
       "w": 1920,
       "h": 2560,
       "fx": 0.5,
-      "fy": 0.3
+      "fy": 0.3,
+      "lum": 0.447
     },
     {
       "file": "photos/candids/11kls3Bqq7eGqi93N5dCaiVHu0sy5ax3A.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.461
     },
     {
       "file": "photos/candids/12SzRYVuQ9FnEPl1p1Aw8Xl2TYA8UbFqP.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.278
     },
     {
       "file": "photos/candids/13-GsZY3a29Mi6Gp-i72CXemblraPd3UT.jpg",
       "w": 1920,
       "h": 2560,
       "fx": 0.5,
-      "fy": 0.3
+      "fy": 0.3,
+      "lum": 0.471
     },
     {
       "file": "photos/candids/138PyXYBEhpAl4HWTLRNAlgdQP2F8DLOM.jpg",
       "w": 1920,
       "h": 1005,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.303
     },
     {
       "file": "photos/candids/1570Za1GFq48QplnYy-ib2DKSPOXQ8tbD.jpg",
       "w": 1170,
       "h": 2532,
       "fx": 0.5,
-      "fy": 0.3
+      "fy": 0.3,
+      "lum": 0.316
     },
     {
       "file": "photos/candids/15Q6PjU8WjPMgrMK8CE4LcN9Z6xxZX_fT.jpg",
       "w": 1536,
       "h": 2048,
       "fx": 0.5,
-      "fy": 0.3
+      "fy": 0.3,
+      "lum": 0.5
     },
     {
       "file": "photos/candids/15nL0NxYh4dMsSU1kjvq_uhN9fie5wpFy.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.436
     },
     {
       "file": "photos/candids/16UMBC2hAFnA-NYCAIN1vNu52177m5bOX.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.427
     },
     {
       "file": "photos/candids/16dNage4GSikxgTY7sVRWrT1FE-soMmr1.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.272
     },
     {
       "file": "photos/candids/18kCb44n21wTO-uFnncRTBKAwyWVCELee.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.372
     },
     {
       "file": "photos/candids/1AgtW6KFZ0DSOPxH5ryDKp9pOYR6pckQf.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.344
     },
     {
       "file": "photos/candids/1B0NGqslFopDOvWHdjNjK6I-smro56ziH.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.251
     },
     {
       "file": "photos/candids/1BgAohLTCnn2TJAiyrAPkvCsf3KFfZBq-.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.227
     },
     {
       "file": "photos/candids/1CtTKlchoTJGz9UYWW-nM5xfcB7545vkr.jpg",
       "w": 1600,
       "h": 900,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.389
     },
     {
       "file": "photos/candids/1DFDqaeNhg2LIu16WXDto0Z1ezk4ZAgYp.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.31
     },
     {
       "file": "photos/candids/1DKT-TujMiHLzbr5omDIY3bFO8DLa8XG4.jpg",
       "w": 1920,
       "h": 2560,
       "fx": 0.5,
-      "fy": 0.3
+      "fy": 0.3,
+      "lum": 0.224
     },
     {
       "file": "photos/candids/1EHbVVadmoQi_zZENhXv_w3oNuiZiLAJx.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.533
     },
     {
       "file": "photos/candids/1EnGIO56NB4PylQLHBbEu7Bb0OtZdus4B.jpg",
       "w": 1920,
       "h": 1920,
       "fx": 0.5,
-      "fy": 0.34
+      "fy": 0.34,
+      "lum": 0.557
     },
     {
       "file": "photos/candids/1EramKg4icVUSd2-1Sb1nHq72KTvd0SAD.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.578
     },
     {
       "file": "photos/candids/1FCeVDouzAbUeh0guTTZ26IdTTfIPXzU0.jpg",
       "w": 1200,
       "h": 1600,
       "fx": 0.5,
-      "fy": 0.3
+      "fy": 0.3,
+      "lum": 0.5
     },
     {
       "file": "photos/candids/1FKM9yW_kzMXvxcQltTScDbaSZr46OZ3K.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.367
     },
     {
       "file": "photos/candids/1FbEKiy-YrMQU1-ZnIogzVGd2YJ4Exke7.jpg",
       "w": 1920,
       "h": 2560,
       "fx": 0.5,
-      "fy": 0.3
+      "fy": 0.3,
+      "lum": 0.501
     },
     {
       "file": "photos/candids/1FuC3CZ242DH72ID4Ovkxl2HX_FhsWG0O.jpg",
       "w": 1920,
       "h": 2560,
       "fx": 0.5,
-      "fy": 0.3
+      "fy": 0.3,
+      "lum": 0.618
     },
     {
       "file": "photos/candids/1G0HsANeozTJj7olCu1GN0cdXyJOCb9-5.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.507
     },
     {
       "file": "photos/candids/1GmpnCnolPWDPCKvsZS6FWKI5rP5qam_-.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.471
     },
     {
       "file": "photos/candids/1HL3lKKsbekkhc5E-PEchBg-Nzn2_b_-w.jpg",
       "w": 1920,
       "h": 1920,
       "fx": 0.5,
-      "fy": 0.34
+      "fy": 0.34,
+      "lum": 0.465
     },
     {
       "file": "photos/candids/1HiF52Jh6Mga7OXTzNVxrUebMoMDJMHap.jpg",
       "w": 1920,
       "h": 1920,
       "fx": 0.5,
-      "fy": 0.34
+      "fy": 0.34,
+      "lum": 0.48
     },
     {
       "file": "photos/candids/1IyNR_zLDn5iE8dnOkYcAVMQTFtcLvOlp.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.217
     },
     {
       "file": "photos/candids/1JQ9RafHXZDCRUdFqC5K8o_tjeCML2zFZ.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.388
     },
     {
       "file": "photos/candids/1JVHqN8g01-68YDFfV5sC7vdgP0BmZc3b.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.341
     },
     {
       "file": "photos/candids/1KpJy4UWaMBgG93c_TzQyayKSJOJWlqi7.jpg",
       "w": 1920,
       "h": 1920,
       "fx": 0.5,
-      "fy": 0.34
+      "fy": 0.34,
+      "lum": 0.436
     },
     {
       "file": "photos/candids/1LHP2X5kowAACcPVnUU_YiXpw2iXl6EJi.jpg",
       "w": 1920,
       "h": 1920,
       "fx": 0.5,
-      "fy": 0.34
+      "fy": 0.34,
+      "lum": 0.374
     },
     {
       "file": "photos/candids/1LVnXFRVhprldRiJsM-673rFe2PUuvIWq.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.533
     },
     {
       "file": "photos/candids/1LfEAIyrAHh9gB-fKy4OdfEVCgSVgr7Gz.jpg",
       "w": 1920,
       "h": 2560,
       "fx": 0.5,
-      "fy": 0.3
+      "fy": 0.3,
+      "lum": 0.345
     },
     {
       "file": "photos/candids/1Li8ZPIg-bpvXlo5V1mm0pA7ZIAvDkAQo.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.472
     },
     {
       "file": "photos/candids/1NNXQmy_vmL_656XGLeKFk86Pf1ihNFzi.jpg",
       "w": 1920,
       "h": 2560,
       "fx": 0.5,
-      "fy": 0.3
+      "fy": 0.3,
+      "lum": 0.402
     },
     {
       "file": "photos/candids/1Nkb9WreY1_t2RhbHDTt1bFCGz9uzzSJo.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.466
     },
     {
       "file": "photos/candids/1O1sbKKQfD0Mettctuyaj8oh-hmqqcVUL.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.496
     },
     {
       "file": "photos/candids/1PtGNs9Ra5q1qUfFB-BI8AVo8QsUa8WHO.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.41
     },
     {
       "file": "photos/candids/1Q906gyOEXbJFVM4S-Lg5QxmGoPZVQijg.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.568
     },
     {
       "file": "photos/candids/1U1CjfTas28UmJq0-qRwzzI9hXeoN3C-h.jpg",
       "w": 1920,
       "h": 2560,
       "fx": 0.5,
-      "fy": 0.3
+      "fy": 0.3,
+      "lum": 0.492
     },
     {
       "file": "photos/candids/1UxvWEDoS_yK5jFoYhj_1NsduSdleu-dt.jpg",
       "w": 1920,
       "h": 1920,
       "fx": 0.5,
-      "fy": 0.34
+      "fy": 0.34,
+      "lum": 0.502
     },
     {
       "file": "photos/candids/1V_88nxnfGPClzyPbYCZBQeZM1LSAdiH_.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.568
     },
     {
       "file": "photos/candids/1WM0LCIElwMnn82tiqUaJy6Niqr3jBeuW.jpg",
       "w": 1920,
       "h": 2560,
       "fx": 0.5,
-      "fy": 0.3
+      "fy": 0.3,
+      "lum": 0.449
     },
     {
       "file": "photos/candids/1Z0oyecuvGE9W8xyWIeIOk8KzAZtOHMDH.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.501
     },
     {
       "file": "photos/candids/1_EQiB31HusViVII_Nw3hhKmNxdQjQ3py.jpg",
       "w": 1920,
       "h": 2560,
       "fx": 0.5,
-      "fy": 0.3
+      "fy": 0.3,
+      "lum": 0.437
     },
     {
       "file": "photos/candids/1_jDGl7BX3IfnUin_Y5Tv5yk4FTRgs_15.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.235
     },
     {
       "file": "photos/candids/1a7o4MVZFoYiRclfI2BGmWkJD5Y5IfNMg.jpg",
       "w": 1920,
       "h": 2560,
       "fx": 0.5,
-      "fy": 0.3
+      "fy": 0.3,
+      "lum": 0.376
     },
     {
       "file": "photos/candids/1dFFY3sgzrN2NH0Q4NJ6f-BeQLRlC9kKp.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.206
     },
     {
       "file": "photos/candids/1dxIUPuYevIKhdguAqhSbDKZEmyGSUe1S.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.511
     },
     {
       "file": "photos/candids/1e1oLmycfkcjA9I4XrKMPH_X-ktev-eua.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.255
     },
     {
       "file": "photos/candids/1eMbIjphcBiMIYHziP5ushHl1SdvBtoS7.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.249
     },
     {
       "file": "photos/candids/1fCz2Oo91Kg1_ynmRdceb7rh8HifhEgX5.jpg",
       "w": 1920,
       "h": 2560,
       "fx": 0.5,
-      "fy": 0.3
+      "fy": 0.3,
+      "lum": 0.46
     },
     {
       "file": "photos/candids/1g_AijgOld6KfUTYHoQhQvvhyM4DwJIrb.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.537
     },
     {
       "file": "photos/candids/1hCOtP8jTbMmj_xo7aKjn-LhNkH88aR0d.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.36
     },
     {
       "file": "photos/candids/1hEmsS30zBliyl4FUp5d8tUuMzhcvGyKl.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.199
     },
     {
       "file": "photos/candids/1i14qt-3eEsp0OvurulmNPk57nMlAFfCr.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.535
     },
     {
       "file": "photos/candids/1lcawDlZiSuo4ke-KknlvKa_AJrc_KzeQ.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.499
     },
     {
       "file": "photos/candids/1m-1CzdgwXqsuBoYkO1YBQEOoW41mzKgB.jpg",
       "w": 1920,
       "h": 2560,
       "fx": 0.5,
-      "fy": 0.3
+      "fy": 0.3,
+      "lum": 0.462
     },
     {
       "file": "photos/candids/1mA_nju8Wcq9mEK5DQs3UiNYtYHOY7DHz.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.31
     },
     {
       "file": "photos/candids/1mTXp25-c5_tgCga-ukXNgyD2PLcxQFX4.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.308
     },
     {
       "file": "photos/candids/1mcQkd3S8AEevv_IvNT3W-ZoWj4LmSKX3.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.539
     },
     {
       "file": "photos/candids/1n6bs4on8WtZF5E1NmJvQwEv39Z5rAkBO.jpg",
       "w": 1920,
       "h": 1920,
       "fx": 0.5,
-      "fy": 0.34
+      "fy": 0.34,
+      "lum": 0.387
     },
     {
       "file": "photos/candids/1nHX3Nju9tYsRfZMNhfKAeixQeWjfW5bm.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.391
     },
     {
       "file": "photos/candids/1nnGFlVmhktZvxpgft0M3fKKrpmdWda8n.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.581
     },
     {
       "file": "photos/candids/1o6tBC5xX41QS_FDHAn53lX6CGVxVoTlm.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.525
     },
     {
       "file": "photos/candids/1opkwRoiQBQULedTAsC9BKcN5JbBzfunQ.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.458
     },
     {
       "file": "photos/candids/1ow-dV_lba0uu_EwIV9z828U23fWkF1Cn.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.552
     },
     {
       "file": "photos/candids/1q4UJSaSMBnZy6P8GOcfmCABae2kpY-C0.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.389
     },
     {
       "file": "photos/candids/1r8e1RePQja5DdgJ5WpuXoD_uj1onUuUN.jpg",
       "w": 1920,
       "h": 2560,
       "fx": 0.5,
-      "fy": 0.3
+      "fy": 0.3,
+      "lum": 0.465
     },
     {
       "file": "photos/candids/1rS-SoNjTEtUBZ906hEAIPzDqTYQT4UnW.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.524
     },
     {
       "file": "photos/candids/1s7UE3apqpo9nd1osc6zPddZeou1Rm3lV.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.511
     },
     {
       "file": "photos/candids/1sLt5xZlwDF8F8CRDxt76wF4NbEAu_bxx.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.361
     },
     {
       "file": "photos/candids/1vJGkMCp5oCzB72qXv1-F2D1pg3gvNgWj.jpg",
       "w": 1920,
       "h": 1005,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.564
     },
     {
       "file": "photos/candids/1vfGU_fW5g2pWw-19vQZOwL278th7cJ_8.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.504
     },
     {
       "file": "photos/candids/1vj-qz2m7HWFvNp2tn1xRT2N_Ck11jGdJ.jpg",
       "w": 1920,
       "h": 2560,
       "fx": 0.5,
-      "fy": 0.3
+      "fy": 0.3,
+      "lum": 0.517
     },
     {
       "file": "photos/candids/1wKxYNfga8-1s-PxFhl1ZU5-_EefEWNAt.jpg",
       "w": 1920,
       "h": 1920,
       "fx": 0.5,
-      "fy": 0.34
+      "fy": 0.34,
+      "lum": 0.451
     },
     {
       "file": "photos/candids/1w_DMZQNeLE1bWRYwiGT_4nm1w9Di8tc6.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.444
     },
     {
       "file": "photos/candids/1waWjIUYWYu67zqXP4fLuI5yfHrde8s5a.jpg",
       "w": 1920,
       "h": 1440,
       "fx": 0.5,
-      "fy": 0.5
+      "fy": 0.5,
+      "lum": 0.573
     },
     {
       "file": "photos/candids/1z1yzrkLRMW7yF-EfHKUhrKmiiCdCAn3J.jpg",
       "w": 1920,
       "h": 1920,
       "fx": 0.5,
-      "fy": 0.34
+      "fy": 0.34,
+      "lum": 0.274
     }
   ],
   "spotlight": [
-    "photos/spotlight/11424WiXtPmrBamQV3_WT5X6se4ozXKjP.jpg",
-    "photos/spotlight/11pGO3HQX-7kRtcb4mfiPBrB2y9zKBHIl.jpg",
-    "photos/spotlight/1GtlNxvW_PorrGSXCuKEzqfJ_nvkvJNuu.jpg",
-    "photos/spotlight/1HNHsbLH_tTsi9Ld2H2yZW432OqeezCYM.jpg",
-    "photos/spotlight/1KMIsK0sPAPG-6I-Qf53pWZsCwOKUXqD9.jpg",
-    "photos/spotlight/1PEWpnfefMqZ8cXqRwaG_pUk30yAEqPPt.jpg",
-    "photos/spotlight/1PYCAUfF1i-Ra3Tg0LDdScwTN-1KuG_NI.jpg",
-    "photos/spotlight/1SO3SrkWhDEPxcyyNh70hwQ5q0Mwo6Gfp.jpg",
-    "photos/spotlight/1_ney7tPyrh0mODv3DMzpwR9pMxLYjN3h.jpg",
-    "photos/spotlight/1cT1TWCz-tckfhnQLzfTPBJStu0XPts-2.jpg",
-    "photos/spotlight/1g57p_fvNydyiY7GiWlrY5JCI9ijquqOU.jpg",
-    "photos/spotlight/1hKL_1qBX_vOnZyRFT4c3JawB8h9BbPOx.jpg",
-    "photos/spotlight/1neYuEDJIqrqwWgQMt1dCMfYaPU2mK2kV.jpg",
-    "photos/spotlight/1w5B45KyjxXbtpeWSulP2eH8l3fHhpFPd.jpg",
-    "photos/spotlight/1wmXYquGzp22x3FR7me99dalgp_93aejY.jpg",
-    "photos/spotlight/1x4QEnRo2fT8KHeB0pMRIwl2YXwAnUf3f.jpg",
-    "photos/spotlight/1xlQZsRl22sNVYAcPuzOoxjtttHNlUn3Y.jpg",
-    "photos/spotlight/1yneBcBTxjTg43uq7GplTsXW_zxT4BOXv.jpg",
-    "photos/spotlight/1zV3EfRSq9QfmlWB3tEorNdhf8-OSIjg7.jpg"
+    {
+      "file": "photos/spotlight/11424WiXtPmrBamQV3_WT5X6se4ozXKjP.jpg",
+      "w": 1920,
+      "h": 1080,
+      "fx": 0.5,
+      "fy": 0.5,
+      "lum": 0.693
+    },
+    {
+      "file": "photos/spotlight/11pGO3HQX-7kRtcb4mfiPBrB2y9zKBHIl.jpg",
+      "w": 1920,
+      "h": 1080,
+      "fx": 0.5,
+      "fy": 0.5,
+      "lum": 0.663
+    },
+    {
+      "file": "photos/spotlight/1GtlNxvW_PorrGSXCuKEzqfJ_nvkvJNuu.jpg",
+      "w": 1920,
+      "h": 1080,
+      "fx": 0.5,
+      "fy": 0.5,
+      "lum": 0.699
+    },
+    {
+      "file": "photos/spotlight/1HNHsbLH_tTsi9Ld2H2yZW432OqeezCYM.jpg",
+      "w": 1920,
+      "h": 1080,
+      "fx": 0.5,
+      "fy": 0.5,
+      "lum": 0.666
+    },
+    {
+      "file": "photos/spotlight/1KMIsK0sPAPG-6I-Qf53pWZsCwOKUXqD9.jpg",
+      "w": 1920,
+      "h": 1080,
+      "fx": 0.5,
+      "fy": 0.5,
+      "lum": 0.664
+    },
+    {
+      "file": "photos/spotlight/1PEWpnfefMqZ8cXqRwaG_pUk30yAEqPPt.jpg",
+      "w": 1920,
+      "h": 1080,
+      "fx": 0.5,
+      "fy": 0.5,
+      "lum": 0.643
+    },
+    {
+      "file": "photos/spotlight/1PYCAUfF1i-Ra3Tg0LDdScwTN-1KuG_NI.jpg",
+      "w": 1920,
+      "h": 1080,
+      "fx": 0.5,
+      "fy": 0.5,
+      "lum": 0.701
+    },
+    {
+      "file": "photos/spotlight/1SO3SrkWhDEPxcyyNh70hwQ5q0Mwo6Gfp.jpg",
+      "w": 1920,
+      "h": 1080,
+      "fx": 0.5,
+      "fy": 0.5,
+      "lum": 0.678
+    },
+    {
+      "file": "photos/spotlight/1_ney7tPyrh0mODv3DMzpwR9pMxLYjN3h.jpg",
+      "w": 1920,
+      "h": 1080,
+      "fx": 0.5,
+      "fy": 0.5,
+      "lum": 0.716
+    },
+    {
+      "file": "photos/spotlight/1cT1TWCz-tckfhnQLzfTPBJStu0XPts-2.jpg",
+      "w": 1920,
+      "h": 1080,
+      "fx": 0.5,
+      "fy": 0.5,
+      "lum": 0.652
+    },
+    {
+      "file": "photos/spotlight/1g57p_fvNydyiY7GiWlrY5JCI9ijquqOU.jpg",
+      "w": 1920,
+      "h": 1080,
+      "fx": 0.5,
+      "fy": 0.5,
+      "lum": 0.683
+    },
+    {
+      "file": "photos/spotlight/1hKL_1qBX_vOnZyRFT4c3JawB8h9BbPOx.jpg",
+      "w": 1920,
+      "h": 1080,
+      "fx": 0.5,
+      "fy": 0.5,
+      "lum": 0.695
+    },
+    {
+      "file": "photos/spotlight/1neYuEDJIqrqwWgQMt1dCMfYaPU2mK2kV.jpg",
+      "w": 1920,
+      "h": 1080,
+      "fx": 0.5,
+      "fy": 0.5,
+      "lum": 0.667
+    },
+    {
+      "file": "photos/spotlight/1w5B45KyjxXbtpeWSulP2eH8l3fHhpFPd.jpg",
+      "w": 1920,
+      "h": 1080,
+      "fx": 0.5,
+      "fy": 0.5,
+      "lum": 0.683
+    },
+    {
+      "file": "photos/spotlight/1wmXYquGzp22x3FR7me99dalgp_93aejY.jpg",
+      "w": 1920,
+      "h": 1080,
+      "fx": 0.5,
+      "fy": 0.5,
+      "lum": 0.666
+    },
+    {
+      "file": "photos/spotlight/1x4QEnRo2fT8KHeB0pMRIwl2YXwAnUf3f.jpg",
+      "w": 1920,
+      "h": 1080,
+      "fx": 0.5,
+      "fy": 0.5,
+      "lum": 0.646
+    },
+    {
+      "file": "photos/spotlight/1xlQZsRl22sNVYAcPuzOoxjtttHNlUn3Y.jpg",
+      "w": 1920,
+      "h": 1080,
+      "fx": 0.5,
+      "fy": 0.5,
+      "lum": 0.68
+    },
+    {
+      "file": "photos/spotlight/1yneBcBTxjTg43uq7GplTsXW_zxT4BOXv.jpg",
+      "w": 1920,
+      "h": 1080,
+      "fx": 0.5,
+      "fy": 0.5,
+      "lum": 0.69
+    },
+    {
+      "file": "photos/spotlight/1zV3EfRSq9QfmlWB3tEorNdhf8-OSIjg7.jpg",
+      "w": 1920,
+      "h": 1080,
+      "fx": 0.5,
+      "fy": 0.5,
+      "lum": 0.657
+    }
   ]
 }

@@ -156,19 +156,30 @@ def to_jpeg(data):
     return buf.getvalue()
 
 
+def average_luminance(im):
+    small = im.convert("RGB").resize((24, 24))
+    data = small.tobytes()
+    acc, n = 0.0, 0
+    for i in range(0, len(data), 3):
+        acc += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]
+        n += 1
+    return round(acc / (n * 255.0), 3) if n else 0.4
+
+
 def photo_record(path, rel, with_meta):
-    """Width, height, and a focal point. Tall photos aim at the top third (faces)."""
+    """Width, height, focal point, and average luminance for the backdrop."""
     if not with_meta:
         return rel
     with Image.open(path) as im:
         w, h = im.size
+        lum = average_luminance(im)
     if h > w * 1.05:
         fy = 0.30
     elif w < h * 1.15:
         fy = 0.34
     else:
         fy = 0.50
-    return {"file": rel, "w": w, "h": h, "fx": 0.5, "fy": fy}
+    return {"file": rel, "w": w, "h": h, "fx": 0.5, "fy": fy, "lum": lum}
 
 
 def sync_kind(kind, folder_id, with_meta=False):
@@ -217,7 +228,7 @@ def meta_only():
     candids = []
     for path in sorted((ROOT / "photos" / "candids").glob("*.jpg")):
         candids.append(photo_record(path, "photos/candids/" + path.name, True))
-    spotlight = sorted("photos/spotlight/" + p.name for p in (ROOT / "photos" / "spotlight").glob("*.jpg"))
+    spotlight = [photo_record(p, "photos/spotlight/" + p.name, True) for p in sorted((ROOT / "photos" / "spotlight").glob("*.jpg"))]
     text = json.dumps({"candids": candids, "spotlight": spotlight}, indent=2) + "\n"
     if not MANIFEST.exists() or MANIFEST.read_text() != text:
         MANIFEST.write_text(text)
@@ -232,7 +243,7 @@ def main():
         return
     manifest = {
         "candids": sync_kind("candids", FOLDERS["candids"], True),
-        "spotlight": sync_kind("spotlight", FOLDERS["spotlight"], False),
+        "spotlight": sync_kind("spotlight", FOLDERS["spotlight"], True),
     }
     text = json.dumps(manifest, indent=2) + "\n"
     if not MANIFEST.exists() or MANIFEST.read_text() != text:
