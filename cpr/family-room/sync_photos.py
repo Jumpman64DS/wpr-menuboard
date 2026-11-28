@@ -156,7 +156,22 @@ def to_jpeg(data):
     return buf.getvalue()
 
 
-def sync_kind(kind, folder_id):
+def photo_record(path, rel, with_meta):
+    """Width, height, and a focal point. Tall photos aim at the top third (faces)."""
+    if not with_meta:
+        return rel
+    with Image.open(path) as im:
+        w, h = im.size
+    if h > w * 1.05:
+        fy = 0.30
+    elif w < h * 1.15:
+        fy = 0.34
+    else:
+        fy = 0.50
+    return {"file": rel, "w": w, "h": h, "fx": 0.5, "fy": fy}
+
+
+def sync_kind(kind, folder_id, with_meta=False):
     dest = ROOT / "photos" / kind
     dest.mkdir(parents=True, exist_ok=True)
     ids = all_images(folder_id)
@@ -168,34 +183,57 @@ def sync_kind(kind, folder_id):
         if not safe:
             continue
         path = dest / (safe + ".jpg")
+        rel = "photos/%s/%s.jpg" % (kind, safe)
         try:
             raw = download(fid)
             jpeg = to_jpeg(raw)
         except Exception as exc:
             if path.exists():
                 print("keep existing", path.name, "download failed:", exc)
-                kept.append("photos/%s/%s.jpg" % (kind, safe))
-                continue
-            print("skip", fid, exc)
+                kept.append(photo_record(path, rel, with_meta))
+            else:
+                print("skip", fid, exc)
             continue
         if not path.exists() or path.read_bytes() != jpeg:
             tmp = path.with_suffix(".jpg.tmp")
             tmp.write_bytes(jpeg)
             tmp.replace(path)
             print("wrote", path.name, len(jpeg))
-        kept.append("photos/%s/%s.jpg" % (kind, safe))
-    keep_names = {Path(p).name for p in kept}
+        kept.append(photo_record(path, rel, with_meta))
+    def rel_of(item):
+        return item if isinstance(item, str) else item["file"]
+    keep_names = {Path(rel_of(item)).name for item in kept}
     for old in dest.glob("*.jpg"):
         if old.name not in keep_names:
             old.unlink()
             print("removed", old.name)
-    kept.sort()
+    kept.sort(key=rel_of)
     print(kind, len(kept))
     return kept
 
 
+def meta_only():
+    """Refresh width, height, and focal point from photos already on disk."""
+    candids = []
+    for path in sorted((ROOT / "photos" / "candids").glob("*.jpg")):
+        candids.append(photo_record(path, "photos/candids/" + path.name, True))
+    spotlight = sorted("photos/spotlight/" + p.name for p in (ROOT / "photos" / "spotlight").glob("*.jpg"))
+    text = json.dumps({"candids": candids, "spotlight": spotlight}, indent=2) + "\n"
+    if not MANIFEST.exists() or MANIFEST.read_text() != text:
+        MANIFEST.write_text(text)
+        print("manifest updated", len(candids), len(spotlight))
+    else:
+        print("manifest unchanged", len(candids), len(spotlight))
+
+
 def main():
-    manifest = {kind: sync_kind(kind, fid) for kind, fid in FOLDERS.items()}
+    if "--meta-only" in sys.argv:
+        meta_only()
+        return
+    manifest = {
+        "candids": sync_kind("candids", FOLDERS["candids"], True),
+        "spotlight": sync_kind("spotlight", FOLDERS["spotlight"], False),
+    }
     text = json.dumps(manifest, indent=2) + "\n"
     if not MANIFEST.exists() or MANIFEST.read_text() != text:
         MANIFEST.write_text(text)

@@ -9,40 +9,34 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hid
 #full{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#111;display:none}
 #full.cover{-o-object-fit:cover;object-fit:cover}
 #full.contain{-o-object-fit:contain;object-fit:contain}
-#collage{display:none;position:absolute;left:0;top:0;width:1920px;height:1080px;background:#000}
-#headline{position:absolute;left:0;top:0;width:1920px;height:84px;line-height:84px;text-align:center;
-  color:#fff;background:#24180f;font:600 42px Arial,Helvetica,sans-serif;letter-spacing:1px}
-.cell{position:absolute;width:960px;height:498px;overflow:hidden;background:#111}
-.cell img{width:100%;height:100%;-o-object-fit:cover;object-fit:cover}
-#c0{left:0;top:84px}#c1{left:960px;top:84px}#c2{left:0;top:582px}#c3{left:960px;top:582px}
+#gallery{display:none;position:absolute;left:0;top:0;width:1920px;height:1080px;background:#111;overflow:hidden}
+.tile{position:absolute;overflow:hidden;background:#111;opacity:0}
+.tile.on{opacity:1;transition:left .8s ease,top .8s ease,width .8s ease,height .8s ease,transform .8s ease,opacity .7s ease}
+.tile img.fg{position:absolute;left:0;top:0;width:100%;height:100%}
+.tile img.bg{display:none;position:absolute;left:-12%;top:-12%;width:124%;height:124%;-webkit-filter:blur(18px);filter:blur(18px)}
+.tile.zoom img.bg{display:block;-o-object-fit:cover;object-fit:cover}
+.tile.zoom img.fg{left:5%;top:5%;width:90%;height:90%;-o-object-fit:contain;object-fit:contain}
 </style></head><body>
 <div id="stage">
   <img id="full" alt="">
-  <div id="collage">
-    <div id="headline">Candids</div>
-    <div class="cell" id="c0"></div>
-    <div class="cell" id="c1"></div>
-    <div class="cell" id="c2"></div>
-    <div class="cell" id="c3"></div>
-  </div>
+  <div id="gallery"></div>
 </div>
 <script>
 // CPR Family Room lobby. Loops all day. ?speed=30 runs faster. ?part=candids jumps to a segment.
 (function () {
-  var stage = document.getElementById('stage'), full = document.getElementById('full'), collage = document.getElementById('collage');
-  var cells = [0, 1, 2, 3].map(function (i) { return document.getElementById('c' + i); });
+  var stage = document.getElementById('stage'), full = document.getElementById('full'), gallery = document.getElementById('gallery');
   var q = {}; (location.search.replace('?', '').split('&')).forEach(function (p) { if (p) { var kv = p.split('='); q[kv[0]] = decodeURIComponent(kv[1] || ''); } });
   var SPEED = parseFloat(q.speed) || 1;
   var manifest = { candids: [], spotlight: [] };
   var segments = [
     { id: 'mission', kind: 'full', src: 'mission-vision.jpg', seconds: 20 },
-    { id: 'candids', kind: 'collage', seconds: 120, step: 20 },
+    { id: 'candids', kind: 'candids', seconds: 120 },
     { id: 'party', kind: 'full', src: 'party-room.jpg', seconds: 30 },
     { id: 'spotlight', kind: 'fit', seconds: 120, step: 20 },
     { id: 'logo', kind: 'full', src: 'logo-history.jpg', seconds: 20 },
     { id: 'rewards', kind: 'full', src: '../../ads/fz-rewards-explain-cottleville.jpg', seconds: 30 }
   ];
-  var idx = 0, token = 0;
+  var idx = 0, token = 0, tiles = {};
   if (q.part) { for (var s = 0; s < segments.length; s++) { if (segments[s].id === q.part) idx = s; } }
 
   function fit() {
@@ -52,11 +46,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hid
     stage.style.webkitTransform = t; stage.style.transform = t;
   }
   fit(); window.onresize = fit;
-
   function wait(sec, cb) { setTimeout(cb, sec * 1000 / SPEED); }
   function shuffle(list) {
-    var a = list.slice(), i, j, t;
-    for (i = a.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; }
+    var a = list.slice(), i, j, tmp;
+    for (i = a.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); tmp = a[i]; a[i] = a[j]; a[j] = tmp; }
     return a;
   }
   function pick(list, n) {
@@ -65,25 +58,222 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hid
     while (out.length < n) { if (!bag.length) bag = shuffle(list); out.push(bag.pop()); }
     return out;
   }
+  function photo(p) {
+    if (typeof p === 'string') return { file: p, w: 4, h: 3, fx: 0.5, fy: 0.5 };
+    return p;
+  }
+  function ratio(p) { return p.w / p.h; }
+  function match(p, prefer) {
+    var r = ratio(p);
+    if (prefer === 'land16') return r >= 1.55 && r <= 2.15;
+    if (prefer === 'land') return r >= 1.15 && r < 1.55;
+    if (prefer === 'port') return r < 0.9;
+    if (prefer === 'sq') return r >= 0.9 && r < 1.15;
+    return true;
+  }
+  function objectPos(p) {
+    var fx = p.fx != null ? p.fx : 0.5, fy = p.fy != null ? p.fy : (p.h > p.w ? 0.3 : 0.5);
+    return (fx * 100) + '% ' + (fy * 100) + '%';
+  }
   function showFull(src, fitName) {
-    collage.style.display = 'none';
+    clearGallery();
     full.className = fitName;
     full.style.display = 'block';
     full.src = src;
   }
-  function showCollage(files) {
+  function clearGallery() {
+    gallery.style.display = 'none';
+    gallery.innerHTML = '';
+    tiles = {};
+  }
+  function makeTile(p) {
+    var tile = document.createElement('div');
+    tile.className = 'tile';
+    var bg = document.createElement('img'); bg.className = 'bg'; bg.alt = ''; bg.src = p.file;
+    var fg = document.createElement('img'); fg.className = 'fg'; fg.alt = ''; fg.src = p.file;
+    tile.appendChild(bg); tile.appendChild(fg);
+    return tile;
+  }
+  function place(tile, s, snap) {
+    if (snap) tile.style.transition = 'none';
+    tile.style.left = s.x + 'px';
+    tile.style.top = s.y + 'px';
+    tile.style.width = s.w + 'px';
+    tile.style.height = s.h + 'px';
+    tile.style.opacity = s.opacity == null ? '1' : String(s.opacity);
+    var rot = s.rot || 0, scale = s.scale == null ? 1 : s.scale;
+    var tr = 'rotate(' + rot + 'deg) scale(' + scale + ')';
+    tile.style.webkitTransform = tr; tile.style.transform = tr;
+    tile.className = 'tile' + (s.zoom ? ' zoom' : '') + (snap ? '' : ' on');
+    var fg = tile.getElementsByClassName('fg')[0];
+    var fit = s.fit || 'contain';
+    var pos = objectPos(tile.photo);
+    fg.style.objectFit = fit; fg.style.webkitObjectFit = fit;
+    fg.style.objectPosition = pos; fg.style.webkitObjectPosition = pos;
+    if (!snap) tile.style.transition = '';
+  }
+  function render(photos, slots) {
+    gallery.style.display = 'block';
     full.style.display = 'none';
     full.removeAttribute('src');
-    collage.style.display = 'block';
-    for (var i = 0; i < 4; i++) {
-      cells[i].innerHTML = '';
-      if (!files[i]) continue;
-      var img = document.createElement('img');
-      img.alt = '';
-      img.src = files[i];
-      cells[i].appendChild(img);
+    var keep = {}, i, p, s, tile, stale = [];
+    for (i = 0; i < photos.length; i++) {
+      p = photos[i]; s = slots[i];
+      keep[p.file] = 1;
+      tile = tiles[p.file];
+      if (!tile) {
+        tile = makeTile(p);
+        tile.photo = p;
+        tiles[p.file] = tile;
+        var start = { x: s.enter === 'left' ? s.x - 820 : s.x, y: s.y, w: s.w, h: s.h, rot: 0, scale: s.zoom ? 0.64 : 0.97, opacity: 0, fit: s.fit, zoom: s.zoom };
+        place(tile, start, true);
+        gallery.appendChild(tile);
+      }
+      tile.photo = p;
+      tile._slot = s;
     }
+    for (var file in tiles) { if (!keep[file]) stale.push(tiles[file]); }
+    gallery.offsetWidth;
+    setTimeout(function () {
+      for (i = 0; i < photos.length; i++) {
+        tile = tiles[photos[i].file];
+        place(tile, tile._slot, false);
+      }
+      for (i = 0; i < stale.length; i++) {
+        stale[i].style.opacity = '0';
+        stale[i].style.webkitTransform = 'translate(180px,0) rotate(5deg)';
+        stale[i].style.transform = 'translate(180px,0) rotate(5deg)';
+      }
+    }, 40);
+    setTimeout(function () {
+      for (i = 0; i < stale.length; i++) {
+        if (stale[i].parentNode) stale[i].parentNode.removeChild(stale[i]);
+        for (file in tiles) { if (tiles[file] === stale[i]) delete tiles[file]; }
+      }
+    }, 900);
   }
+  function preload(list) {
+    for (var i = 0; i < list.length && i < 6; i++) { var im = new Image(); im.src = list[i].file || list[i]; }
+  }
+
+  function playCandids(done) {
+    var all = (manifest.candids || []).map(photo);
+    if (!all.length) { done(); return; }
+    var deck = shuffle(all), mine = token, remain = 120, stepN = 0;
+    var plan = ['grid', 'mosaic', 'zoom', 'strip', 'mosaic', 'strip', 'zoom', 'grid'];
+    var durs = [6, 7, 6, 8, 5, 7, 6, 8];
+    function refill(blocked) {
+      var rest = [], i, b = {};
+      for (i = 0; i < blocked.length; i++) b[blocked[i].file] = 1;
+      for (i = 0; i < all.length; i++) if (!b[all[i].file]) rest.push(all[i]);
+      if (!rest.length) rest = all.slice();
+      deck = shuffle(rest);
+    }
+    function take(prefer, used) {
+      var missed = [], guard = 0, p;
+      while (guard < 500) {
+        guard++;
+        if (!deck.length) refill(used);
+        p = deck.pop();
+        if (!p) return null;
+        var seen = false, u;
+        for (u = 0; u < used.length; u++) if (used[u].file === p.file) seen = true;
+        if (!seen && match(p, prefer)) { deck = deck.concat(missed); return p; }
+        missed.push(p);
+        if (guard > all.length * 3 && missed.length) break;
+      }
+      deck = deck.concat(missed);
+      return null;
+    }
+    function takeN(prefer, n, used) {
+      var got = [], p;
+      while (got.length < n) {
+        p = take(prefer, used.concat(got));
+        if (!p) break;
+        got.push(p);
+      }
+      return got;
+    }
+    function putBack(list) { deck = deck.concat(list); }
+    function beat() {
+      if (mine !== token || remain <= 0.4) { clearGallery(); if (mine === token) done(); return; }
+      var dur = durs[stepN % durs.length];
+      if (dur > remain) dur = remain;
+      var name = plan[stepN % plan.length], layout = null, photos, slots;
+      if (name === 'grid') {
+        photos = takeN('land16', 4, []);
+        if (photos.length === 4) {
+          slots = [{x:0,y:0,w:960,h:540,fit:'cover'},{x:960,y:0,w:960,h:540,fit:'cover'},{x:0,y:540,w:960,h:540,fit:'cover'},{x:960,y:540,w:960,h:540,fit:'cover'}];
+          layout = true;
+        } else {
+          putBack(photos);
+          photos = takeN('land', 4, []);
+          if (photos.length === 4) {
+            slots = [{x:240,y:0,w:720,h:540,fit:'contain'},{x:960,y:0,w:720,h:540,fit:'contain'},{x:240,y:540,w:720,h:540,fit:'contain'},{x:960,y:540,w:720,h:540,fit:'contain'}];
+            layout = true;
+          } else putBack(photos);
+        }
+      }
+      if (!layout && (name === 'mosaic' || name === 'grid')) {
+        var port = take('port', []), land = take('land', port ? [port] : []), extra = take('any', [port, land].filter(Boolean));
+        photos = [port, land, extra].filter(Boolean);
+        var uniq = [], seen = {};
+        for (var k = 0; k < photos.length; k++) { if (photos[k] && !seen[photos[k].file]) { seen[photos[k].file] = 1; uniq.push(photos[k]); } }
+        photos = uniq;
+        if (photos.length >= 3) {
+          if (port) {
+            slots = [
+              {x:20,y:20,w:760,h:1040,fit:'contain'},
+              {x:810,y:20,w:1085,h:640,fit:'contain'},
+              {x:810,y:690,w:1085,h:370,fit:'contain'}
+            ];
+            photos = [port];
+            for (var n = 0; n < uniq.length && photos.length < 3; n++) { if (uniq[n].file !== port.file) photos.push(uniq[n]); }
+          } else {
+            slots = [
+              {x:20,y:20,w:1180,h:860,fit:'contain'},
+              {x:1230,y:20,w:670,h:500,fit:'contain'},
+              {x:1230,y:550,w:670,h:510,fit:'contain'}
+            ];
+          }
+          layout = true;
+        } else putBack(photos);
+      }
+      if (!layout && name === 'zoom') {
+        photos = takeN('any', 1, []);
+        if (photos.length === 1) {
+          slots = [{x:0,y:0,w:1920,h:1080,fit:'contain',zoom:true,scale:1}];
+          layout = true;
+        }
+      }
+      if (!layout) {
+        photos = takeN('any', 4, []);
+        if (photos.length) {
+          var rots = [-3.5, 2.2, -1.6, 3];
+          slots = [];
+          for (var n = 0; n < photos.length; n++) {
+            slots.push({x: -60 + n * 500, y: 110 + (n % 2) * 36, w: 460, h: 840, rot: rots[n], fit: 'contain', enter: 'left'});
+          }
+          layout = true;
+        }
+      }
+      if (!layout) { clearGallery(); done(); return; }
+      render(photos, slots);
+      if (slots[0] && slots[0].zoom) {
+        wait(Math.max(0.4, dur - 1.1), function () {
+          var z = tiles[photos[0].file];
+          if (z && mine === token) { z.style.webkitTransform = 'scale(0.78)'; z.style.transform = 'scale(0.78)'; }
+        });
+      }
+      if (deck.length) preload(deck.slice(Math.max(0, deck.length - 6)));
+      remain -= dur;
+      stepN++;
+      wait(dur, beat);
+    }
+    preload(all.slice(0, 8));
+    beat();
+  }
+
   function play(done) {
     var seg = segments[idx];
     idx = (idx + 1) % segments.length;
@@ -91,27 +281,22 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hid
     function finish() { if (mine === token) done(); }
     if (seg.kind === 'full') { showFull(seg.src, 'cover'); wait(seg.seconds, finish); return; }
     if (seg.kind === 'fit') {
+      clearGallery();
       var shots = pick(manifest.spotlight || [], Math.round(seg.seconds / seg.step));
       if (!shots.length) { finish(); return; }
+      preload(shots.slice(0, 4));
       var n = 0;
       (function one() {
         if (mine !== token) return;
         if (n >= shots.length) { finish(); return; }
-        showFull(shots[n], 'contain'); n++;
+        showFull(typeof shots[n] === 'string' ? shots[n] : shots[n].file, 'contain');
+        if (shots[n + 1]) { var im = new Image(); im.src = typeof shots[n + 1] === 'string' ? shots[n + 1] : shots[n + 1].file; }
+        n++;
         wait(seg.step, one);
       })();
       return;
     }
-    var framesNeeded = Math.round(seg.seconds / seg.step);
-    var chosen = pick(manifest.candids || [], framesNeeded * 4);
-    if (!chosen.length) { finish(); return; }
-    var f = 0;
-    (function frame() {
-      if (mine !== token) return;
-      if (f >= framesNeeded) { finish(); return; }
-      showCollage(chosen.slice(f * 4, f * 4 + 4)); f++;
-      wait(seg.step, frame);
-    })();
+    playCandids(finish);
   }
   function loop() { play(loop); }
   function loadManifest(then) {
