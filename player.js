@@ -72,19 +72,64 @@
   }
   function adsToday(list, date) { var md = date.substring(5), out = [], i; for (i = 0; i < list.length; i++) { if (forThisStore(list[i]) && adOn(list[i], md)) { out.push(list[i]); } } return out; }
   function isVideo(f) { return /\.(mp4|webm)$/i.test(f); }
-  var current = null;
-  function clearStage() { while (stage.firstChild) { stage.removeChild(stage.firstChild); } current = null; }
-  function show(file, done) {   // calls done(true) when shown, done(false) if it failed to load
-    var el, fired = false, old = current;
-    function fin(ok) { if (fired) { return; } fired = true; clearTimeout(tm);
-      if (ok) { stage.appendChild(el); if (old && old.parentNode) { stage.removeChild(old); } current = el; }
-      done(ok, el); }
-    var tm = setTimeout(function () { fin(false); }, 8000);
-    if (isVideo(file)) { el = document.createElement('video'); el.muted = true; el.setAttribute('muted', ''); el.setAttribute('playsinline', ''); el.preload = 'auto';
-      el.oncanplay = function () { try { el.play(); } catch (e) {} fin(true); }; el.onerror = function () { fin(false); }; }
-    else { el = document.createElement('img'); el.onload = function () { fin(true); }; el.onerror = function () { fin(false); }; }
-    el.src = encodeURI(asset(file));
-    if (isVideo(file)) { try { el.load(); } catch (e) {} }
+  var showing = null, preloaded = {}, FADE = 700;
+  function clearStage() { while (stage.firstChild) { stage.removeChild(stage.firstChild); } showing = null; }
+  function nextFrame(fn) { if (window.requestAnimationFrame) requestAnimationFrame(fn); else setTimeout(fn, 32); }
+  function afterPaint(fn) { nextFrame(function () { nextFrame(fn); }); }
+  function preload(file) {
+    if (!file || preloaded[file]) return;
+    var el;
+    if (isVideo(file)) {
+      el = document.createElement('video'); el.muted = true; el.setAttribute('muted', ''); el.setAttribute('playsinline', ''); el.preload = 'auto';
+      el.src = encodeURI(asset(file)); try { el.load(); } catch (e) {}
+    } else {
+      el = new Image(); el.src = encodeURI(asset(file));
+      if (el.decode) { el.decode().catch(function () {}); }
+    }
+    preloaded[file] = el;
+  }
+  // What the following slide will be, without moving the playlist forward.
+  function peekFile(deck, adList) {
+    if (adList && adList.length && (deck.adsOnly || sinceAd >= (sched.adEvery || 1))) {
+      var rot = sched.menuInRotation, nxt = (!deck.adsOnly && deck.slides && deck.slides.length) ? deck.slides[deckPos % deck.slides.length] : null;
+      if (rot && rot.file && rot.everyNthAd && (adSlots + 1) % rot.everyNthAd === 0 && lastFile !== rot.file && (!nxt || nxt.file !== rot.file)) return rot.file;
+      return adList[adIdx % adList.length].file;
+    }
+    if (deck.slides && deck.slides.length) return deck.slides[deckPos % deck.slides.length].file;
+    return null;
+  }
+  function show(file, done) {   // decode first, then crossfade. The slide on screen stays until the new one is painted.
+    var el, fired = false, old = showing, fromCache = preloaded[file];
+    if (fromCache && !fromCache.parentNode) { el = fromCache; delete preloaded[file]; }
+    function fail() { if (fired) { return; } fired = true; clearTimeout(tm); done(false, null); }
+    function reveal() {
+      if (fired) { return; } fired = true; clearTimeout(tm);
+      if (!el.parentNode) stage.appendChild(el);   // on top of the current slide; do not remove that slide yet
+      el.offsetWidth;                               // commit opacity 0 before the fade
+      el.className = 'on';
+      showing = el;
+      if (old && old !== el) { setTimeout(function () { if (old.parentNode && old !== showing) old.parentNode.removeChild(old); }, FADE + 60); }
+      done(true, el);
+    }
+    var tm = setTimeout(fail, 8000);
+    if (isVideo(file)) {
+      if (!el) { el = document.createElement('video'); el.muted = true; el.setAttribute('muted', ''); el.setAttribute('playsinline', ''); el.preload = 'auto'; }
+      function readyVid() { try { el.play(); } catch (e) {} afterPaint(reveal); }
+      el.onerror = fail;
+      el.oncanplay = readyVid;
+      if (!el.getAttribute('src')) { el.src = encodeURI(asset(file)); try { el.load(); } catch (e2) {} }
+      if (el.readyState >= 2) readyVid();
+    } else {
+      if (!el) el = new Image();
+      function readyImg() {
+        if (el.decode) { el.decode().then(function () { afterPaint(reveal); }).catch(function () { if (el.naturalWidth) afterPaint(reveal); else fail(); }); }
+        else afterPaint(reveal);
+      }
+      el.onerror = fail;
+      el.onload = readyImg;
+      if (!el.getAttribute('src')) el.src = encodeURI(asset(file));
+      if (el.complete && el.naturalWidth) readyImg();
+    }
   }
 
   function wait(sec, cb) { document.body.setAttribute('data-log', logArr.join(';')); setTimeout(cb, sec * 1000 / SPEED); }
@@ -113,6 +158,7 @@
     } else if (hasSlides) { item = deck.slides[deckPos++ % deck.slides.length]; sinceAd++; }
     else { clearStage(); lastFile = ''; dbg.textContent = 'time: ' + stamp + '\ndeck: ' + pick.deck + ' (no slides)'; logArr.push('blank'); wait(10, step); return; }
     lastFile = item.file;
+    preload(peekFile(deck, adList));   // fetch and decode the following slide while this one is up
     var secs = item.seconds || (kind === 'ad' ? (sched.adSeconds || 10) : 10), isVid = isVideo(item.file), auto = isVid && !item.seconds;
     dbg.textContent = 'time: ' + stamp + '\ndeck: ' + pick.deck + '  (' + pick.why + ')\nshowing: ' + kind + ' - ' + item.file;
     logArr.push(pick.deck + '|' + kind + '|' + item.file);
