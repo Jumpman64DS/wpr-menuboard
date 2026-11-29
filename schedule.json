@@ -234,6 +234,15 @@
     { "file": "ads/drive/1wHUkZjrIFOIyyrXWFRBoisKw3WMu9LwF.jpg", "start": "11-04", "end": "11-11", "seconds": 10 },
     { "file": "ads/drive/13gCJp3m7RhvbAH6xvudv_8S-NydkFfJL.jpg", "start": "05-01", "end": "05-12", "seconds": 10 },
     { "file": "ads/drive/1hQO9Tl3j2WVFo0DTEHaHKwOStm1CAb55.jpg", "seconds": 10 },
-    { "file": "ads/drive/1J_HiH5U5Yc0bim7pFyzhIDRRR0G11W85.jpg", "seconds": 10 }
+    { "file": "ads/drive/1J_HiH5U5Yc0bim7pFyzhIDRRR0G11W85.jpg", "seconds": 10 },
+    { "file": "ads/drive/1YA1trMkW7YuwoUO0Dvbf1rC3UTkSVKK4.jpg", "start": "11-02", "end": "12-31", "seconds": 10 },
+    { "file": "ads/drive/1ON0lsZKEeHUL3Tq9CRbNNAya5uU4qRJf.jpg", "start": "01-25", "end": "02-14", "seconds": 10 },
+    { "file": "ads/drive/1Q7LydPIZHkVS1ReD8pBEomUrhUrwSlCx.jpg", "start": "02-01", "end": "02-14", "seconds": 10 },
+    { "file": "ads/drive/12y0vaVKrcK9g0JZEWRw2OM5TDqgqPBDM.jpg", "start": "02-01", "end": "02-14", "seconds": 10 },
+    { "file": "ads/drive/1Xr8-uf6n75Lfj8G12RgbgCX8kbaffoqr.jpg", "start": "02-01", "end": "02-14", "seconds": 10 },
+    { "file": "ads/drive/1yfBDYtronQ2wnft3UE4NjG58ygC9dxl9.jpg", "start": "03-14", "end": "03-28", "seconds": 10 },
+    { "file": "ads/drive/1UltJG-bLCWf60NmBSQ3xoHLra3NGUgb9.jpg", "start": "02-10", "end": "03-26", "seconds": 10 },
+    { "file": "ads/drive/1CBAWxRFLA0bC9AqYFMbllNe5OtZ_YOVY.jpg", "start": "02-10", "end": "03-26", "seconds": 10 },
+    { "file": "ads/drive/1_PQ-2CTlhK4FXzlr6-hkwgMhK69CtEuY.jpg", "enabled": false, "seconds": 10 }
   ]
 }
