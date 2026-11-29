@@ -60,17 +60,47 @@
   }
 
   // An ad shows only if not "enabled": false, it belongs to this store, and today's month-day is inside its optional "start".."end".
-  // "stores" missing means both stores. "MM-DD" windows repeat yearly and may wrap over New Year.
+  // "stores" missing means both stores. A window may wrap over New Year.
+  // Start/end are MM-DD, or Easter, Easter+N, Easter-N, or AshWed (Easter-46). Relative dates use the year of the day being tested.
   function forThisStore(a) {
     if (!a.stores || !a.stores.length) return true;
     return inList(a.stores, STORE);
   }
-  function adOn(a, md) {
+  // BEGIN ad-window (keep identical in test.html)
+  function easterSunday(year) {  // Anonymous Gregorian algorithm. UTC midnight of Easter Sunday.
+    var a = year % 19, b = Math.floor(year / 100), c = year % 100;
+    var d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+    var h = (19 * a + b - d - g + 15) % 30;
+    var i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+    var m = Math.floor((a + 11 * h + 22 * l) / 451);
+    var month = Math.floor((h + l - 7 * m + 114) / 31);
+    var day = ((h + l - 7 * m + 114) % 31) + 1;
+    return Date.UTC(year, month - 1, day);
+  }
+  function resolveWindow(token, year) {  // -> "MM-DD" for that year, or "" if the token is not a window
+    if (token == null || token === '') return '';
+    var raw = String(token).replace(/\s+/g, '');
+    if (/^\d{2}-\d{2}$/.test(raw)) return raw;
+    var offset = null;
+    if (/^ashwed$/i.test(raw)) offset = -46;
+    else if (/^easter$/i.test(raw)) offset = 0;
+    else {
+      var em = raw.match(/^easter([+-])(\d+)$/i);
+      if (em) offset = (em[1] === '-' ? -1 : 1) * (+em[2]);
+    }
+    if (offset === null || isNaN(offset)) return '';
+    var d = new Date(easterSunday(year) + offset * 86400000);
+    return pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+  }
+  // END ad-window
+  function adOn(a, date) {
     if (a.enabled === false) { return false; }
     if (!a.start || !a.end) { return true; }
-    return a.start <= a.end ? (md >= a.start && md <= a.end) : (md >= a.start || md <= a.end);
+    var start = resolveWindow(a.start, +date.slice(0, 4)), end = resolveWindow(a.end, +date.slice(0, 4)), md = date.slice(5);
+    if (!start || !end) { return true; }  // a window we cannot read does not hide the ad
+    return start <= end ? (md >= start && md <= end) : (md >= start || md <= end);
   }
-  function adsToday(list, date) { var md = date.substring(5), out = [], i; for (i = 0; i < list.length; i++) { if (forThisStore(list[i]) && adOn(list[i], md)) { out.push(list[i]); } } return out; }
+  function adsToday(list, date) { var out = [], i; for (i = 0; i < list.length; i++) { if (forThisStore(list[i]) && adOn(list[i], date)) { out.push(list[i]); } } return out; }
   function isVideo(f) { return /\.(mp4|webm)$/i.test(f); }
   var showing = null, preloaded = {}, FADE = 700;
   function clearStage() { while (stage.firstChild) { stage.removeChild(stage.firstChild); } showing = null; }

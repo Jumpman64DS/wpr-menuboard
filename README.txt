@@ -29,6 +29,8 @@ AD ON/OFF AND DATE WINDOWS (all optional, per ad line in the "ads" list)
   "start": "11-27", "end": "12-25"
                             plays only from that month-day through that month-day, every year, by the
                             TV's own date. A window may wrap over New Year (e.g. "12-15" to "01-05").
+                            Start and End may also be Easter, Easter+N, Easter-N (N is days), or AshWed
+                            (Easter-46). The player figures those for the year of the day on screen.
                             Give both start and end, or neither.
   "seconds": 5              overrides the length for that ad (the Wristband ad uses 5).
   "stores": ["wpr"]         written by the ad sync from the Drive folder the file is in.
@@ -76,6 +78,9 @@ TESTING THE SCHEDULE (no TV needed)
   On the real site: https://jumpman64ds.github.io/wpr-menuboard/?test=2027-01-01T12:00&speed=30
   Cottleville: https://jumpman64ds.github.io/wpr-menuboard/cpr/?test=2027-01-01T12:00&speed=30
   Add &debug=1 (test mode shows it automatically) for the green box with the simulated time and deck.
+  Every ad, including ones that are off or out of season: https://jumpman64ds.github.io/wpr-menuboard/test.html
+  That page is not linked from the store players. ?sec=N changes the 5 second pace. The label shows
+  the date window resolved for this year and next.
 
 TV COMPATIBILITY
   Plain old-style JavaScript, no libraries; the picture scales to fill any screen size. Stills are
@@ -109,8 +114,9 @@ HOW TO MANAGE ADS
     Cottleville Only   Cottleville TV only
   A general FunZone ad can go in Both Stores. An ad for one specific FunZone game stays in that
   store's folder. Do not lock an ad to a store because its name says FunZone; move the file.
-  On the sheet row: On (checkbox), Start and End as MM-DD or blank, Seconds (blank pictures use 10;
-  a blank video plays to the end, or is skipped after about 3 minutes if it errors or stalls).
+  On the sheet row: On (checkbox), Start and End as MM-DD, Easter, Easter+N, Easter-N, AshWed, or blank.
+  Seconds: blank pictures use 10; a blank video plays to the end, or is skipped after about 3 minutes
+  if it errors or stalls.
   The Sunday sync (also runnable by hand) downloads the files and
   republishes. GitHub Pages updates in about a minute, and the TV picks it up within about 5 minutes.
   A new file dropped in a folder with no sheet row is still played (on, 10 seconds). To have the

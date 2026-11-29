@@ -103,15 +103,31 @@ def parse_on(value):
     return value.strip().upper() in ("TRUE", "YES", "1")
 
 
-def parse_mmdd(value, fid):
+def parse_window(value, fid):
+    """MM-DD, or Easter / Easter+N / Easter-N / AshWed. Both start and end are still required."""
     value = value.strip()
     if not value:
         return ""
     m = re.match(r"^(\d{1,2})[-/](\d{1,2})$", value)
-    if not m:
-        print("LOG: ignoring start/end %r on %s (want MM-DD)" % (value, fid))
+    if m:
+        month, day = int(m.group(1)), int(m.group(2))
+        if 1 <= month <= 12 and 1 <= day <= 31:
+            return "%02d-%02d" % (month, day)
+        print("LOG: ignoring start/end %r on %s (bad month or day)" % (value, fid))
         return ""
-    return "%02d-%02d" % (int(m.group(1)), int(m.group(2)))
+    compact = re.sub(r"\s+", "", value)
+    if re.fullmatch(r"ashwed", compact, re.I):
+        return "AshWed"
+    em = re.fullmatch(r"easter(?:([+-])(\d+))?", compact, re.I)
+    if em:
+        if not em.group(1):
+            return "Easter"
+        n = int(em.group(2))
+        if n == 0:
+            return "Easter"
+        return "Easter%s%d" % (em.group(1), n)
+    print("LOG: ignoring start/end %r on %s (want MM-DD, Easter, Easter+N, Easter-N, or AshWed)" % (value, fid))
+    return ""
 
 
 def parse_seconds(value):
@@ -282,8 +298,8 @@ def row_to_ad(row, cols, files):
     kind = located["kind"] if located else folder_kind_from_label(cell(row, cols.get("folder")))
     if located is None:
         print("LOG: %s (%s) is on the sheet but not in a Drive folder; using the Folder column" % (name, fid))
-    start = parse_mmdd(cell(row, cols.get("start")), fid)
-    end = parse_mmdd(cell(row, cols.get("end")), fid)
+    start = parse_window(cell(row, cols.get("start")), fid)
+    end = parse_window(cell(row, cols.get("end")), fid)
     if bool(start) != bool(end):
         print("LOG: %s needs both start and end; ignoring the date window" % name)
         start, end = "", ""
@@ -301,6 +317,8 @@ def row_to_ad(row, cols, files):
 
 def ad_object(spec, rel):
     ad = {"file": rel}
+    if spec.get("name"):
+        ad["name"] = spec["name"]
     if spec["kind"] == "wpr":
         ad["stores"] = ["wpr"]
     elif spec["kind"] == "cpr":
@@ -384,7 +402,7 @@ def try_append(tab, spec):
 
 
 def dump_ad(ad):
-    order = ["file", "stores", "enabled", "start", "end", "seconds"]
+    order = ["file", "name", "stores", "enabled", "start", "end", "seconds"]
     bits = []
     for key in order:
         if key in ad:
