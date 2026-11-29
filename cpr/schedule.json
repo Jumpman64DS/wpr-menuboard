@@ -171,9 +171,9 @@
     { "file": "ads/drive/1Q7LydPIZHkVS1ReD8pBEomUrhUrwSlCx.jpg", "name": "Valentines Love Language", "start": "02-01", "end": "02-14", "seconds": 10 },
     { "file": "ads/drive/12y0vaVKrcK9g0JZEWRw2OM5TDqgqPBDM.jpg", "name": "Valentines Share The Love", "start": "02-01", "end": "02-14", "seconds": 10 },
     { "file": "ads/drive/1Xr8-uf6n75Lfj8G12RgbgCX8kbaffoqr.jpg", "name": "Valentines Recipe For Love", "start": "02-01", "end": "02-14", "seconds": 10 },
-    { "file": "ads/drive/1yfBDYtronQ2wnft3UE4NjG58ygC9dxl9.jpg", "name": "Easter Blessed", "start": "03-14", "end": "03-28", "seconds": 10 },
-    { "file": "ads/drive/1UltJG-bLCWf60NmBSQ3xoHLra3NGUgb9.jpg", "name": "Lent Fish Dinner", "start": "02-10", "end": "03-26", "seconds": 10 },
-    { "file": "ads/drive/1CBAWxRFLA0bC9AqYFMbllNe5OtZ_YOVY.jpg", "name": "Lent Friday Buffet", "start": "02-10", "end": "03-26", "seconds": 10 },
+    { "file": "ads/drive/1yfBDYtronQ2wnft3UE4NjG58ygC9dxl9.jpg", "name": "Easter Blessed", "start": "Easter-14", "end": "Easter", "seconds": 10 },
+    { "file": "ads/drive/1UltJG-bLCWf60NmBSQ3xoHLra3NGUgb9.jpg", "name": "Lent Fish Dinner", "start": "AshWed", "end": "Easter-2", "seconds": 10 },
+    { "file": "ads/drive/1CBAWxRFLA0bC9AqYFMbllNe5OtZ_YOVY.jpg", "name": "Lent Friday Buffet", "start": "AshWed", "end": "Easter-2", "seconds": 10 },
     { "file": "ads/drive/1_PQ-2CTlhK4FXzlr6-hkwgMhK69CtEuY.jpg", "name": "Santa Is Coming", "enabled": false, "seconds": 10 }
   ]
 }
