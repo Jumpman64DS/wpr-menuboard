@@ -3,24 +3,30 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ad test</title>
 <style>
-html,body{margin:0;height:100%;background:#111;color:#fff;font:18px/1.4 sans-serif}
-#frame{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center}
-#frame img,#frame video{max-width:100%;max-height:100%;object-fit:contain;background:#111}
-#label{position:fixed;left:12px;bottom:12px;max-width:78%;background:rgba(0,0,0,.82);padding:8px 12px}
-#count{position:fixed;right:12px;top:12px;background:rgba(0,0,0,.82);padding:6px 10px}
-.bad{color:#ff4d4d;font-weight:700}
-#name{font-weight:700}
+html,body{margin:0;padding:0;width:100%;height:100%;background:#111;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#111;overflow:hidden;
+  -webkit-transform-origin:0 0;transform-origin:0 0}
+#stage img,#stage video{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#111;opacity:0;
+  -webkit-transition:opacity .7s ease;transition:opacity .7s ease}
+#stage img.on,#stage video.on{opacity:1}
+#stage img{-o-object-fit:cover;object-fit:cover}
+#stage video{-o-object-fit:contain;object-fit:contain}
+#label{position:fixed;top:8px;left:8px;z-index:8;max-width:340px;padding:4px 7px;background:rgba(0,0,0,.45);color:#fff;font:13px/1.35 sans-serif;pointer-events:none}
+#label.off{display:none}
+#label .bad{color:#ff4d4d;font-weight:700}
 </style></head><body>
-<div id="frame"></div>
+<div id="stage"></div>
 <div id="label">
+  <div id="count"></div>
   <div id="name"></div>
   <div id="meta"></div>
   <div id="when"></div>
   <div id="flag" class="bad"></div>
 </div>
-<div id="count"></div>
+<script src="player.js"></script>
 <script>
 (function () {
+  var board = window.__board;
   var q = {};
   (location.search.replace('?', '').split('&')).forEach(function (p) {
     if (!p) return;
@@ -29,50 +35,33 @@ html,body{margin:0;height:100%;background:#111;color:#fff;font:18px/1.4 sans-ser
   });
   var sec = parseFloat(q.sec);
   if (!(sec > 0)) sec = 5;
-
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
-  // BEGIN ad-window (keep identical in test.html)
-  function easterSunday(year) {  // Anonymous Gregorian algorithm. UTC midnight of Easter Sunday.
-    var a = year % 19, b = Math.floor(year / 100), c = year % 100;
-    var d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
-    var h = (19 * a + b - d - g + 15) % 30;
-    var i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
-    var m = Math.floor((a + 11 * h + 22 * l) / 451);
-    var month = Math.floor((h + l - 7 * m + 114) / 31);
-    var day = ((h + l - 7 * m + 114) % 31) + 1;
-    return Date.UTC(year, month - 1, day);
+  var labelOn = q.label !== '0';
+  function applyLabel() {
+    document.getElementById('label').className = labelOn ? '' : 'off';
+    document.body.setAttribute('data-label', labelOn ? '1' : '0');
   }
-  function resolveWindow(token, year) {  // -> "MM-DD" for that year, or "" if the token is not a window
-    if (token == null || token === '') return '';
-    var raw = String(token).replace(/\s+/g, '');
-    if (/^\d{2}-\d{2}$/.test(raw)) return raw;
-    var offset = null;
-    if (/^ashwed$/i.test(raw)) offset = -46;
-    else if (/^easter$/i.test(raw)) offset = 0;
-    else {
-      var em = raw.match(/^easter([+-])(\d+)$/i);
-      if (em) offset = (em[1] === '-' ? -1 : 1) * (+em[2]);
-    }
-    if (offset === null || isNaN(offset)) return '';
-    var d = new Date(easterSunday(year) + offset * 86400000);
-    return pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+  applyLabel();
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'l' || e.key === 'L') { labelOn = !labelOn; applyLabel(); }
+  });
+  if (!board) {
+    document.getElementById('name').textContent = 'Player stage did not load';
+    return;
   }
-  // END ad-window
 
   function describeWindow(start, end) {
     if (!start && !end) return { text: 'no date window', bad: false };
     var y = new Date().getFullYear();
     function span(year) {
-      var s = resolveWindow(start, year), e = resolveWindow(end, year);
+      var s = board.resolveWindow(start, year), e = board.resolveWindow(end, year);
       if (!s || !e) return '';
       return year + '-' + s + ' through ' + year + '-' + e;
     }
     var raw = (start || '?') + ' .. ' + (end || '?');
     var a = span(y), b = span(y + 1);
     if (!a || !b) return { text: raw + ' (could not resolve)', bad: true };
-    return { text: raw + ' → this year ' + a + '; next year ' + b, bad: false };
+    return { text: raw + ' \u2192 this year ' + a + '; next year ' + b, bad: false };
   }
-
   function storeText(stores) {
     var parts = [];
     if (stores.wpr) parts.push('Wentzville');
@@ -85,11 +74,11 @@ html,body{margin:0;height:100%;background:#111;color:#fff;font:18px/1.4 sans-ser
     if (on && off) return 'enabled on one schedule, disabled on the other';
     return off ? 'disabled' : 'enabled';
   }
-  function sizeProblem(w, h) {
-    if (!w || !h) return '';
-    if (w === 1920 && h === 1080) return '';
-    if (Math.abs(w / h - 16 / 9) < 0.02) return w + '\u00d7' + h + ' is 16:9 but not 1920\u00d71080';
-    return w + '\u00d7' + h + ' is not 16:9 / 1920\u00d71080';
+  function displayProblem(w, h, isVid) {
+    if (!w || !h) return (isVid ? 'video' : 'image') + ' failed to load';
+    if (Math.abs(w / h - 16 / 9) <= 0.02) return '';
+    var size = w + '\u00d7' + h;
+    return isVid ? (size + ' is letterboxed (player uses contain, not 16:9)') : (size + ' is cropped (player uses cover, not 16:9)');
   }
 
   var byFile = {}, order = [];
@@ -108,58 +97,51 @@ html,body{margin:0;height:100%;background:#111;color:#fff;font:18px/1.4 sans-ser
     var wkey = (ad.start || '') + '\n' + (ad.end || '');
     if (!row.seenW[wkey]) { row.seenW[wkey] = true; row.windows.push({ start: ad.start || '', end: ad.end || '' }); }
   }
-
-  function paint(row) {
+  function paint(row, n) {
     var when = [], bad = false, i, d;
     for (i = 0; i < row.windows.length; i++) {
       d = describeWindow(row.windows[i].start, row.windows[i].end);
       when.push(d.text);
       if (d.bad) bad = true;
     }
+    document.getElementById('count').textContent = n + ' / ' + order.length;
     document.getElementById('name').textContent = row.names.join(' / ') || row.file.split('/').pop();
-    document.getElementById('meta').textContent = storeText(row.stores) + ' · ' + enabledText(row.enabled);
+    document.getElementById('meta').textContent = storeText(row.stores) + ' \u00b7 ' + enabledText(row.enabled);
     document.getElementById('when').textContent = when.join(' | ');
     document.getElementById('when').className = bad ? 'bad' : '';
-    document.getElementById('flag').textContent = '';
     document.body.setAttribute('data-name', document.getElementById('name').textContent);
     document.body.setAttribute('data-meta', document.getElementById('meta').textContent);
     document.body.setAttribute('data-when', document.getElementById('when').textContent);
-    document.body.setAttribute('data-flag', '');
+    document.body.setAttribute('data-index', String(n));
+    document.body.setAttribute('data-total', String(order.length));
+  }
+  function note(msg) {
+    if (failed.length) msg = (msg ? msg + ' \u00b7 ' : '') + 'Could not read ' + failed.join(' and ');
+    document.getElementById('flag').textContent = msg;
+    document.body.setAttribute('data-flag', msg);
   }
 
-  var idx = 0, timer = 0;
-  function show() {
-    var row = order[idx];
-    var frame = document.getElementById('frame');
-    while (frame.firstChild) frame.removeChild(frame.firstChild);
-    var isVid = /\.(mp4|webm)$/i.test(row.file);
-    var el = document.createElement(isVid ? 'video' : 'img');
-    paint(row);
-    document.getElementById('count').textContent = (idx + 1) + ' / ' + order.length;
-    document.body.setAttribute('data-index', String(idx + 1));
-    document.body.setAttribute('data-total', String(order.length));
-    function note(msg) {
-      if (failed.length) msg = (msg ? msg + ' · ' : '') + 'Could not read ' + failed.join(' and ');
-      document.getElementById('flag').textContent = msg;
-      document.body.setAttribute('data-flag', msg);
-    }
-    function measure() {
-      var w = isVid ? el.videoWidth : el.naturalWidth;
-      var h = isVid ? el.videoHeight : el.naturalHeight;
-      if (!w || !h) { note((isVid ? 'video' : 'image') + ' failed to load'); return; }
-      note(sizeProblem(w, h));
-    }
-    el.onerror = function () { note((isVid ? 'video' : 'image') + ' failed to load'); };
-    if (isVid) {
-      el.muted = true; el.setAttribute('muted', ''); el.setAttribute('playsinline', ''); el.autoplay = true;
-      el.onloadedmetadata = measure;
-    } else el.onload = measure;
-    el.alt = row.names[0] || row.file;
-    el.src = row.file;
-    frame.appendChild(el);
-    if (isVid) { try { var p = el.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
-    idx = (idx + 1) % order.length;
-    timer = setTimeout(show, sec * 1000);
+  var token = 0;
+  function go(i) {
+    var mine = ++token, row = order[i], nxt = order[(i + 1) % order.length];
+    var isVid = board.isVideo(row.file);
+    board.preload(nxt.file);
+    paint(row, i + 1);
+    note('');
+    document.body.setAttribute('data-kind', isVid ? 'video' : 'image');
+    document.body.setAttribute('data-file', row.file);
+    board.show(row.file, function (ok, el) {
+      if (mine !== token) return;
+      if (!ok || !el) { note((isVid ? 'video' : 'image') + ' failed to load'); setTimeout(function () { if (mine === token) go((i + 1) % order.length); }, 1000); return; }
+      var w = isVid ? el.videoWidth : el.naturalWidth, h = isVid ? el.videoHeight : el.naturalHeight;
+      note(displayProblem(w, h, isVid));
+      document.body.setAttribute('data-px', (w || 0) + 'x' + (h || 0));
+      document.body.setAttribute('data-box', el.clientWidth + 'x' + el.clientHeight);
+      document.body.setAttribute('data-fit', (window.getComputedStyle(el).objectFit || el.style.objectFit || ''));
+      function next() { if (mine === token) go((i + 1) % order.length); }
+      if (isVid) board.playUntilEnd(el, row.file, next);
+      else setTimeout(next, sec * 1000);
+    });
   }
 
   function getJSON(url, cb) {
@@ -173,23 +155,15 @@ html,body{margin:0;height:100%;background:#111;color:#fff;font:18px/1.4 sans-ser
     };
     try { x.send(); } catch (e2) { cb(e2); }
   }
-
   var left = 2, failed = [];
   function take(which, url, store) {
     getJSON(url, function (err, data) {
       if (err || !data || !data.ads) failed.push(which);
-      else { var i; for (i = 0; i < data.ads.length; i++) consider(data.ads[i], store); }
+      else { var n; for (n = 0; n < data.ads.length; n++) consider(data.ads[n], store); }
       if (--left) return;
       document.body.setAttribute('data-ready', order.length ? '1' : '0');
-      if (failed.length) {
-        document.getElementById('flag').textContent = 'Could not read ' + failed.join(' and ');
-        document.body.setAttribute('data-flag', document.getElementById('flag').textContent);
-      }
-      if (!order.length) {
-        document.getElementById('name').textContent = 'No ads loaded';
-        return;
-      }
-      show();
+      if (!order.length) { document.getElementById('name').textContent = 'No ads loaded'; note(failed.length ? ('Could not read ' + failed.join(' and ')) : ''); return; }
+      go(0);
     });
   }
   take('schedule.json', 'schedule.json', 'wpr');

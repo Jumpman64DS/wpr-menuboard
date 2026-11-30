@@ -5,8 +5,9 @@
   var stage = document.getElementById('stage'), dbg = document.getElementById('dbg');
   var q = {}; (location.search.replace('?', '').split('&')).forEach(function (p) { if (p) { var kv = p.split('='); q[kv[0]] = decodeURIComponent(kv[1] || ''); } });
   var TEST = q.test || '', SPEED = parseFloat(q.speed) || 1, T0 = new Date().getTime(), testBase = null;
+  var ADTEST = /test\.html$/.test(location.pathname);   // ad test page reuses this stage; it does not run the store loop
   if (TEST) { var m = TEST.match(/(\d+)-(\d+)-(\d+)T(\d+):(\d+)/); testBase = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]); }
-  if (TEST || q.debug) dbg.style.display = 'block';
+  if (!ADTEST && dbg && (TEST || q.debug)) dbg.style.display = 'block';
   var CPR = /\/cpr(\/|$)/.test(location.pathname);
   var ROOT = CPR ? '../' : '';          // picture paths in the schedule are from the site root
   var STORE = CPR ? 'cpr' : 'wpr';
@@ -66,7 +67,7 @@
     if (!a.stores || !a.stores.length) return true;
     return inList(a.stores, STORE);
   }
-  // BEGIN ad-window (keep identical in test.html)
+  // BEGIN ad-window (the ad test page calls resolveWindow from here)
   function easterSunday(year) {  // Anonymous Gregorian algorithm. UTC midnight of Easter Sunday.
     var a = year % 19, b = Math.floor(year / 100), c = year % 100;
     var d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
@@ -164,14 +165,14 @@
 
   function wait(sec, cb) { document.body.setAttribute('data-log', logArr.join(';')); setTimeout(cb, sec * 1000 / SPEED); }
   // A video with no "seconds" plays through. If it errors or stops advancing, skip after 3 minutes.
-  function playUntilEnd(el, file) {
-    var done = false, timer;
+  function playUntilEnd(el, file, done) {
+    var finished = false, timer, next = done || step;
     function go(why) {
-      if (done) { return; }
-      done = true;
+      if (finished) { return; }
+      finished = true;
       clearTimeout(timer);
       if (why) { logArr.push(why + ' ' + file); }
-      step();
+      next();
     }
     function arm() { clearTimeout(timer); timer = setTimeout(function () { go('STALLED'); }, 3 * 60 * 1000); }
     el.addEventListener('timeupdate', arm);
@@ -216,6 +217,10 @@
       wait(secs, step); });
   }
 
+  if (ADTEST) {   // test.html drives the playlist; the stage, fade, and video playback above stay the store's
+    window.__board = { show: show, preload: preload, isVideo: isVideo, resolveWindow: resolveWindow, playUntilEnd: playUntilEnd, fit: fit };
+    return;
+  }
   loadSchedule(step);
   setInterval(function () { loadSchedule(); }, 5 * 60 * 1000);      // pick up schedule changes
   if (!TEST) { setInterval(function () { var n = now(); if (n.min === 240) { location.reload(); } }, 60000); }  // refresh page code ~4 AM

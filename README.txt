@@ -79,8 +79,9 @@ TESTING THE SCHEDULE (no TV needed)
   Cottleville: https://jumpman64ds.github.io/wpr-menuboard/cpr/?test=2027-01-01T12:00&speed=30
   Add &debug=1 (test mode shows it automatically) for the green box with the simulated time and deck.
   Every ad, including ones that are off or out of season: https://jumpman64ds.github.io/wpr-menuboard/test.html
-  That page is not linked from the store players. ?sec=N changes the 5 second pace. The label shows
-  the date window resolved for this year and next.
+  That page uses the same 1920x1080 stage as the store players. Stills stay up 5 seconds (?sec=N);
+  videos play through. Press L to hide the corner label (?label=0 starts with it hidden). The label
+  shows the date window resolved for this year and next. Not linked from the store players.
 
 TV COMPATIBILITY
   Plain old-style JavaScript, no libraries; the picture scales to fill any screen size. Stills are
