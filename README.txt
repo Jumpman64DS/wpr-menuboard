@@ -130,8 +130,9 @@ FAMILY ROOM TV (CPR lobby)
   https://jumpman64ds.github.io/wpr-menuboard/cpr/family-room/
   Order: Mission & Vision (20 s), Candids (120 s, a new layout about every 5–8 s: a 2x2 only
   when the photos already match the tile, a mixed mosaic, a full-frame zoom, or a row that
-  slides in from the left). Photos are shown whole on a dark background. Tall photos are not
-  cropped through the face. No titles on Candids or Spotlight.
+  slides in from the left). A row of landscape photos uses wide tiles that fill the screen.
+  The tall frames in that row are only for portrait photos. Photos are shown whole on a dark
+  background. Tall photos are not cropped through the face. No titles on Candids or Spotlight.
   Party Room (30 s), Team Member Spotlight (one photo at a time, 20 s, for 120 s, letterboxed),
   Logo History (20 s), FZ Rewards Explain (30 s).
   Candids and spotlight photos stay in the public Drive folders. The "Family Room photos"

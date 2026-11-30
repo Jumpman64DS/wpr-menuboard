@@ -75,6 +75,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
     var r = ratio(p);
     if (prefer === 'land16') return r >= 1.55 && r <= 2.15;
     if (prefer === 'land') return r >= 1.15 && r < 1.55;
+    if (prefer === 'wide') return r >= 1.15;
     if (prefer === 'port') return r < 0.9;
     if (prefer === 'sq') return r >= 0.9 && r < 1.15;
     return true;
@@ -309,14 +310,51 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
         }
       }
       if (!layout) {
-        photos = takeN('any', 4, []);
-        if (photos.length) {
-          var rots = [-3.5, 2.2, -1.6, 3];
-          slots = [];
-          for (var n = 0; n < photos.length; n++) {
-            slots.push({x: -60 + n * 500, y: 110 + (n % 2) * 36, w: 460, h: 840, rot: rots[n], fit: 'contain', enter: 'left'});
+        // The left-to-right beat. Tall frames are only for portraits. A landscape group fills the screen as a 2x2 of wide tiles.
+        var rots = [-3.5, 2.2, -1.6, 3];
+        var wideBox = [{x:14,y:14,w:939,h:519},{x:967,y:14,w:939,h:519},{x:14,y:547,w:939,h:519},{x:967,y:547,w:939,h:519}];
+        function wideSlots(list) {
+          var s = [], n, slot;
+          for (n = 0; n < list.length && n < 4; n++) {
+            slot = {x:wideBox[n].x, y:wideBox[n].y, w:wideBox[n].w, h:wideBox[n].h, fit:'cover', enter:'left'};
+            if (ratio(list[n]) < 1.15) slot.fit = 'contain';
+            else if (ratio(list[n]) < 1.55) slot.pos = 'top';
+            s.push(slot);
           }
+          return s;
+        }
+        function tallSlots(list) {
+          var s = [], n;
+          for (n = 0; n < list.length; n++) {
+            s.push({x: -60 + n * 500, y: 110 + (n % 2) * 36, w: 460, h: 840, rot: rots[n], fit: 'contain', enter: 'left'});
+          }
+          return s;
+        }
+        photos = takeN('wide', 4, []);
+        if (photos.length === 4) {
+          slots = wideSlots(photos);
           layout = true;
+        } else {
+          putBack(photos);
+          photos = takeN('port', 4, []);
+          if (photos.length === 4) {
+            slots = tallSlots(photos);
+            layout = true;
+          } else {
+            putBack(photos);
+            photos = takeN('wide', 4, []);
+            if (photos.length >= 2) {
+              slots = wideSlots(photos);
+              layout = true;
+            } else {
+              putBack(photos);
+              photos = takeN('port', 4, []);
+              if (photos.length) {
+                slots = tallSlots(photos);
+                layout = true;
+              }
+            }
+          }
         }
       }
       if (!layout) { clearGallery(); done(); return; }
