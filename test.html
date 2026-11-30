@@ -11,17 +11,21 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#111;overflow:hid
 #stage img.on,#stage video.on{opacity:1}
 #stage img{-o-object-fit:cover;object-fit:cover}
 #stage video{-o-object-fit:contain;object-fit:contain}
-#label{position:fixed;top:8px;left:8px;z-index:8;max-width:340px;padding:4px 7px;background:rgba(0,0,0,.45);color:#fff;font:13px/1.35 sans-serif;pointer-events:none}
+#label{position:fixed;top:10px;left:10px;z-index:8;padding:7px 11px 6px;background:rgba(0,0,0,.78);color:#fff;font:15px/1.3 "Segoe UI",system-ui,sans-serif;border-radius:8px;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 #label.off{display:none}
-#label .bad{color:#ff4d4d;font-weight:700}
+#name{font-weight:700;font-size:16px;margin:0 0 1px}
+.yes{color:#3dde6a;font-weight:700}
+.no{color:#ff5c5c;font-weight:700}
+#flag{display:none;margin-top:2px;font-size:12px;font-weight:700;color:#ff5c5c}
+#flag.on{display:block}
 </style></head><body>
 <div id="stage"></div>
 <div id="label">
-  <div id="count"></div>
   <div id="name"></div>
-  <div id="meta"></div>
+  <div id="wpr"></div>
+  <div id="cpr"></div>
   <div id="when"></div>
-  <div id="flag" class="bad"></div>
+  <div id="flag"></div>
 </div>
 <script src="player.js"></script>
 <script>
@@ -49,30 +53,34 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#111;overflow:hid
     return;
   }
 
-  function describeWindow(start, end) {
-    if (!start && !end) return { text: 'no date window', bad: false };
-    var y = new Date().getFullYear();
-    function span(year) {
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function pretty(md) { var p = md.split('-'); return MONTHS[+p[0] - 1] + ' ' + (+p[1]); }
+  function isFixed(token) { return /^\d{2}-\d{2}$/.test(String(token || '').replace(/\s+/g, '')); }
+  function inWindow(start, end, md) { return start <= end ? (md >= start && md <= end) : (md >= start || md <= end); }
+  function dateLine(start, end) {
+    if (!start || !end) return 'Year-round';
+    if (isFixed(start) && isFixed(end)) return pretty(start) + ' \u2013 ' + pretty(end);
+    var now = new Date(), y = now.getFullYear(), md = pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    function pair(year) {
       var s = board.resolveWindow(start, year), e = board.resolveWindow(end, year);
-      if (!s || !e) return '';
-      return year + '-' + s + ' through ' + year + '-' + e;
+      if (!s || !e) return null;
+      return { s: s, e: e, text: pretty(s) + ' \u2013 ' + pretty(e) };
     }
-    var raw = (start || '?') + ' .. ' + (end || '?');
-    var a = span(y), b = span(y + 1);
-    if (!a || !b) return { text: raw + ' (could not resolve)', bad: true };
-    return { text: raw + ' \u2192 this year ' + a + '; next year ' + b, bad: false };
+    var cur = pair(y);
+    if (!cur) return start + ' \u2013 ' + end;
+    if (inWindow(cur.s, cur.e, md) || md < cur.s) return cur.text;   // active today, or still coming up this year
+    var nxt = pair(y + 1);
+    return nxt ? nxt.text : cur.text;
   }
-  function storeText(stores) {
-    var parts = [];
-    if (stores.wpr) parts.push('Wentzville');
-    if (stores.cpr) parts.push('Cottleville');
-    return parts.join(' and ') || 'no store';
-  }
-  function enabledText(flags) {
-    var on = false, off = false, i;
-    for (i = 0; i < flags.length; i++) { if (flags[i]) on = true; else off = true; }
-    if (on && off) return 'enabled on one schedule, disabled on the other';
-    return off ? 'disabled' : 'enabled';
+  function mark(id, label, on) {
+    var el = document.getElementById(id);
+    el.textContent = '';
+    el.appendChild(document.createTextNode(label + ': '));
+    var s = document.createElement('span');
+    s.className = on ? 'yes' : 'no';
+    s.textContent = on ? '\u2713' : '\u2717';
+    el.appendChild(s);
   }
   function displayProblem(w, h, isVid) {
     if (!w || !h) return (isVid ? 'video' : 'image') + ' failed to load';
@@ -86,39 +94,34 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#111;overflow:hid
     if (!ad || !ad.file) return;
     var row = byFile[ad.file];
     if (!row) {
-      row = byFile[ad.file] = { file: ad.file, names: [], stores: {}, enabled: [], windows: [], seenW: {} };
+      row = byFile[ad.file] = { file: ad.file, names: [], wpr: false, cpr: false, windows: [], seenW: {} };
       order.push(row);
     }
     if (ad.name && row.names.indexOf(ad.name) < 0) row.names.push(ad.name);
-    if (ad.stores && ad.stores.length) {
-      var s; for (s = 0; s < ad.stores.length; s++) row.stores[ad.stores[s]] = true;
-    } else row.stores[fromStore] = true;
-    row.enabled.push(ad.enabled !== false);
+    if (ad.enabled !== false) row[fromStore] = true;
     var wkey = (ad.start || '') + '\n' + (ad.end || '');
     if (!row.seenW[wkey]) { row.seenW[wkey] = true; row.windows.push({ start: ad.start || '', end: ad.end || '' }); }
   }
   function paint(row, n) {
-    var when = [], bad = false, i, d;
-    for (i = 0; i < row.windows.length; i++) {
-      d = describeWindow(row.windows[i].start, row.windows[i].end);
-      when.push(d.text);
-      if (d.bad) bad = true;
-    }
-    document.getElementById('count').textContent = n + ' / ' + order.length;
+    var win = row.windows[0] || { start: '', end: '' }, i;
+    for (i = 0; i < row.windows.length; i++) { if (row.windows[i].start && row.windows[i].end) { win = row.windows[i]; break; } }
     document.getElementById('name').textContent = row.names.join(' / ') || row.file.split('/').pop();
-    document.getElementById('meta').textContent = storeText(row.stores) + ' \u00b7 ' + enabledText(row.enabled);
-    document.getElementById('when').textContent = when.join(' | ');
-    document.getElementById('when').className = bad ? 'bad' : '';
+    mark('wpr', 'WPR', row.wpr);
+    mark('cpr', 'CPR', row.cpr);
+    document.getElementById('when').textContent = dateLine(win.start, win.end);
     document.body.setAttribute('data-name', document.getElementById('name').textContent);
-    document.body.setAttribute('data-meta', document.getElementById('meta').textContent);
+    document.body.setAttribute('data-wpr', document.getElementById('wpr').textContent);
+    document.body.setAttribute('data-cpr', document.getElementById('cpr').textContent);
     document.body.setAttribute('data-when', document.getElementById('when').textContent);
     document.body.setAttribute('data-index', String(n));
     document.body.setAttribute('data-total', String(order.length));
   }
   function note(msg) {
     if (failed.length) msg = (msg ? msg + ' \u00b7 ' : '') + 'Could not read ' + failed.join(' and ');
-    document.getElementById('flag').textContent = msg;
-    document.body.setAttribute('data-flag', msg);
+    var flag = document.getElementById('flag');
+    flag.textContent = msg || '';
+    flag.className = msg ? 'on' : '';
+    document.body.setAttribute('data-flag', msg || '');
   }
 
   var token = 0;
