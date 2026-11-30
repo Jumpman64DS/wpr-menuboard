@@ -12,7 +12,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
   transition:opacity .9s ease}
 .wash.on{opacity:1}
 #washDim{position:absolute;left:0;top:0;width:1920px;height:1080px;background:rgba(0,0,0,.22);transition:background-color .9s ease}
-#full{position:absolute;left:0;top:0;width:1920px;height:1080px;background:transparent;display:none}
+#full,#clip{position:absolute;left:0;top:0;width:1920px;height:1080px;background:transparent;display:none}
+#clip{-o-object-fit:contain;object-fit:contain}
 #full.cover{-o-object-fit:cover;object-fit:cover}
 #full.contain{-o-object-fit:contain;object-fit:contain;-webkit-filter:drop-shadow(0 12px 26px rgba(0,0,0,.4));filter:drop-shadow(0 12px 26px rgba(0,0,0,.4))}
 #gallery{display:none;position:absolute;left:0;top:0;width:1920px;height:1080px;background:transparent;overflow:hidden}
@@ -26,26 +27,32 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
 <div id="stage">
   <div id="wash"><img id="wash0" class="wash" alt=""><img id="wash1" class="wash" alt=""><div id="washDim"></div></div>
   <img id="full" alt="">
+  <video id="clip" muted playsinline></video>
   <div id="gallery"></div>
 </div>
 <script>
 // CPR Family Room lobby. Loops all day. ?speed=30 runs faster. ?part=candids jumps to a segment.
 (function () {
-  var stage = document.getElementById('stage'), full = document.getElementById('full'), gallery = document.getElementById('gallery');
+  var stage = document.getElementById('stage'), full = document.getElementById('full'), clip = document.getElementById('clip'), gallery = document.getElementById('gallery');
   var washEls = [document.getElementById('wash0'), document.getElementById('wash1')], washOn = 0;
   var q = {}; (location.search.replace('?', '').split('&')).forEach(function (p) { if (p) { var kv = p.split('='); q[kv[0]] = decodeURIComponent(kv[1] || ''); } });
   var SPEED = parseFloat(q.speed) || 1;
   var manifest = { candids: [], spotlight: [] };
-  var segments = [
-    { id: 'mission', kind: 'full', src: 'mission-vision.jpg', seconds: 20 },
-    { id: 'candids', kind: 'candids', seconds: 120 },
-    { id: 'party', kind: 'full', src: 'party-room.jpg', seconds: 30 },
-    { id: 'spotlight', kind: 'fit', seconds: 120, step: 20 },
-    { id: 'logo', kind: 'full', src: 'logo-history.jpg', seconds: 20 },
-    { id: 'rewards', kind: 'full', src: '../../ads/drive/1LWpS2kEIauQxqLcK7daJzLiIakYO-cvP.jpg', seconds: 30 }
+  // Same files the Cottleville marketing rotation uses. Book Your Holiday Party keeps that ad's sheet window.
+  var lobbyAds = [
+    { name: 'Now Hiring', file: '../../ads/drive/1H2Gm_x0qcMpD2EEphkhzvhQPuFqP6qQS.jpg', seconds: 10 },
+    { name: 'Community Impact', file: '../../ads/drive/1hvZaiD50ArvEk5aRCORDbUCBgEfvQKF7.jpg', seconds: 10 },
+    { name: 'Community Impact Video', file: '../../ads/drive/1Pf0p48Ql184bVynW7b_VJcTDzdGaRO-p.webm' },
+    { name: 'Why Bother Cooking', file: '../../ads/drive/1JhTpDOj0iSN9xbVmwe9Wc7O5V_rIzkzO.jpg', seconds: 10 },
+    { name: 'Delivered', file: '../../ads/drive/1EmvWoChnpXrXSxs8hQePvkT9j4UJFDhG.jpg', seconds: 10 },
+    { name: 'Locally Owned since 2023', file: '../../ads/drive/1eZ3-J1xKjMrZIGTxAYRqOr83QL7mpW0U.jpg', seconds: 10 },
+    { name: 'Detonate', file: '../../ads/drive/1MZjegsH-HRVscKraNdgacdPjXws1vUBw.jpg', seconds: 10 },
+    { name: 'Ask about our Birthday Packages', file: '../../ads/drive/1Oi0OMxvGV2ZQ192-Tu8ySOL4IdZxofjZ.jpg', seconds: 10 },
+    { name: 'Book your holiday party', file: '../../ads/drive/1X0uZCu4j-wFSEo6Mh6o7rYnGBM0p5S9b.jpg', seconds: 10, start: '11-01', end: '12-20' }
   ];
-  var idx = 0, token = 0, tiles = {};
-  if (q.part) { for (var s = 0; s < segments.length; s++) { if (segments[s].id === q.part) idx = s; } }
+  // Candid layouts mix every list named here. Add 'impact' after that folder is synced into manifest.json.
+  var candidPools = ['candids'];
+  var token = 0, tiles = {}, adBag = [], adBagKey = '', pass = null, passAt = 0, partUsed = false;
 
   function fit() {
     var w = window.innerWidth || document.documentElement.clientWidth, h = window.innerHeight || document.documentElement.clientHeight;
@@ -124,7 +131,14 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
     function go(L) { applyLook(el, L); el.src = src; setTimeout(function () { el.className = 'wash on'; cur.className = 'wash'; washOn = next; }, 40); }
     if (lumCache[src] != null) go(lumCache[src]); else sampleLum(src, go);
   }
+  function hideClip() {
+    if (!clip) return;
+    clip.onended = null; clip.ontimeupdate = null; clip.onerror = null;
+    try { clip.pause(); } catch (e) {}
+    clip.style.display = 'none';
+  }
   function showFull(src, fitName, lum) {
+    hideClip();
     clearGallery();
     setWash(src, lum);
     full.className = fitName;
@@ -135,6 +149,49 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
     gallery.style.display = 'none';
     gallery.innerHTML = '';
     tiles = {};
+  }
+  function candidPool() {
+    var all = [], i, j, list;
+    for (i = 0; i < candidPools.length; i++) {
+      list = manifest[candidPools[i]] || [];
+      for (j = 0; j < list.length; j++) all.push(photo(list[j]));
+    }
+    return all;
+  }
+  function todayMd() { var d = new Date(); return pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function adOnToday(ad) {
+    if (!ad.start || !ad.end) return true;
+    var md = todayMd();
+    return ad.start <= ad.end ? (md >= ad.start && md <= ad.end) : (md >= ad.start || md <= ad.end);
+  }
+  function nextLobbyAd() {
+    var live = [], i, key = [];
+    for (i = 0; i < lobbyAds.length; i++) if (adOnToday(lobbyAds[i])) { live.push(lobbyAds[i]); key.push(lobbyAds[i].file); }
+    key = key.join('|');
+    if (!adBag.length || key !== adBagKey) { adBagKey = key; adBag = shuffle(live); }
+    return adBag.shift() || null;
+  }
+  function showLobbyAd(ad, done) {
+    clearGallery();
+    full.style.display = 'none';
+    full.removeAttribute('src');
+    if (/\.(mp4|webm)$/i.test(ad.file)) {
+      hideClip();
+      clip.style.display = 'block';
+      var finished = false, timer;
+      function go() { if (finished) return; finished = true; clearTimeout(timer); hideClip(); done(); }
+      function arm() { clearTimeout(timer); timer = setTimeout(go, 3 * 60 * 1000); }
+      clip.onended = function () { go(); };
+      clip.ontimeupdate = arm;
+      clip.onerror = arm;
+      clip.src = ad.file;
+      arm();
+      try { var p = clip.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+      return;
+    }
+    showFull(ad.file, 'cover');
+    wait(ad.seconds || 10, done);
   }
   function makeTile(p) {
     var tile = document.createElement('div');
@@ -211,10 +268,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
     for (var i = 0; i < list.length && i < 6; i++) { var im = new Image(); im.src = list[i].file || list[i]; }
   }
 
-  function playCandids(done) {
-    var all = (manifest.candids || []).map(photo);
+  function playCandids(goal, done) {
+    var all = candidPool();
     if (!all.length) { done(); return; }
-    var deck = shuffle(all), mine = token, remain = 120, stepN = 0;
+    var deck = shuffle(all), mine = token, shown = 0, stepN = 0;
     var plan = ['grid', 'mosaic', 'zoom', 'strip', 'mosaic', 'strip', 'zoom', 'grid'];
     var durs = [6, 7, 6, 8, 5, 7, 6, 8];
     function refill(blocked) {
@@ -251,17 +308,16 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
     }
     function putBack(list) { deck = deck.concat(list); }
     function beat() {
-      if (mine !== token || remain <= 0.4) { clearGallery(); if (mine === token) done(); return; }
+      if (mine !== token || shown >= goal) { clearGallery(); if (mine === token) done(); return; }
       if (q.photo && stepN === 0) {
         var pinned = null, pi;
         for (pi = 0; pi < all.length; pi++) { if (all[pi].file.indexOf(q.photo) >= 0) pinned = all[pi]; }
         if (pinned) {
           render([pinned], [{x:0,y:0,w:1920,h:1080,fit:'contain',zoom:true,scale:1}]);
-          remain -= 6; stepN++; wait(6, beat); return;
+          shown += 1; stepN++; wait(6, beat); return;
         }
       }
       var dur = durs[stepN % durs.length];
-      if (dur > remain) dur = remain;
       var name = plan[stepN % plan.length], layout = null, photos, slots;
       if (name === 'grid') {
         photos = takeN('land16', 4, []);
@@ -366,7 +422,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
         });
       }
       if (deck.length) preload(deck.slice(Math.max(0, deck.length - 6)));
-      remain -= dur;
+      shown += photos.length;
       stepN++;
       wait(dur, beat);
     }
@@ -374,30 +430,60 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
     beat();
   }
 
+  function makePass() {
+    function candid() { return { kind: 'candids', count: 10 + Math.floor(Math.random() * 6), id: 'candids' }; }
+    function spot() { return { kind: 'spot', count: 2 + Math.floor(Math.random() * 2), id: 'spotlight' }; }
+    return [
+      { kind: 'full', src: 'mission-vision.jpg', seconds: 20, id: 'mission' },
+      candid(),
+      { kind: 'ad', id: 'ad' },
+      spot(),
+      { kind: 'ad', id: 'ad' },
+      { kind: 'full', src: 'party-room.jpg', seconds: 30, id: 'party' },
+      candid(),
+      { kind: 'ad', id: 'ad' },
+      spot(),
+      { kind: 'ad', id: 'ad' },
+      { kind: 'full', src: 'logo-history.jpg', seconds: 20, id: 'logo' },
+      { kind: 'full', src: '../../ads/drive/1LWpS2kEIauQxqLcK7daJzLiIakYO-cvP.jpg', seconds: 30, id: 'rewards' }
+    ];
+  }
+  function playSpots(count, done) {
+    var shots = pick(manifest.spotlight || [], count);
+    if (!shots.length) { done(); return; }
+    preload(shots.slice(0, 4));
+    var n = 0, mine = token;
+    (function one() {
+      if (mine !== token) return;
+      if (n >= shots.length) { done(); return; }
+      var shot = photo(shots[n]);
+      showFull(shot.file, 'contain', shot.lum);
+      if (shots[n + 1]) { var im = new Image(); im.src = photo(shots[n + 1]).file; }
+      n++;
+      wait(20, one);
+    })();
+  }
   function play(done) {
-    var seg = segments[idx];
-    idx = (idx + 1) % segments.length;
+    if (!pass || passAt >= pass.length) { pass = makePass(); passAt = 0; }
+    if (q.part && !partUsed) {
+      partUsed = true;
+      var s;
+      for (s = 0; s < pass.length; s++) {
+        if (pass[s].id === q.part) { passAt = s; break; }
+      }
+    }
+    var step = pass[passAt++];
     var mine = ++token;
     function finish() { if (mine === token) done(); }
-    if (seg.kind === 'full') { showFull(seg.src, 'cover'); wait(seg.seconds, finish); return; }
-    if (seg.kind === 'fit') {
-      clearGallery();
-      var shots = pick(manifest.spotlight || [], Math.round(seg.seconds / seg.step));
-      if (!shots.length) { finish(); return; }
-      preload(shots.slice(0, 4));
-      var n = 0;
-      (function one() {
-        if (mine !== token) return;
-        if (n >= shots.length) { finish(); return; }
-        var shot = photo(shots[n]);
-        showFull(shot.file, 'contain', shot.lum);
-        if (shots[n + 1]) { var im = new Image(); im.src = photo(shots[n + 1]).file; }
-        n++;
-        wait(seg.step, one);
-      })();
+    if (step.kind === 'full') { showFull(step.src, 'cover'); wait(step.seconds, finish); return; }
+    if (step.kind === 'spot') { playSpots(step.count, finish); return; }
+    if (step.kind === 'ad') {
+      var ad = nextLobbyAd();
+      if (!ad) { finish(); return; }
+      showLobbyAd(ad, finish);
       return;
     }
-    playCandids(finish);
+    playCandids(step.count, finish);
   }
   function loop() { play(loop); }
   function loadManifest(then) {

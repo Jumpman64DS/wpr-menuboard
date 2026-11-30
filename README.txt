@@ -128,13 +128,14 @@ HOW TO MANAGE ADS
 FAMILY ROOM TV (CPR lobby)
   Loops all day. Open hours and closing windows do not apply.
   https://jumpman64ds.github.io/wpr-menuboard/cpr/family-room/
-  Order: Mission & Vision (20 s), Candids (120 s, a new layout about every 5–8 s: a 2x2 only
-  when the photos already match the tile, a mixed mosaic, a full-frame zoom, or a row that
-  slides in from the left). A row of landscape photos uses wide tiles that fill the screen.
-  The tall frames in that row are only for portrait photos. Photos are shown whole on a dark
-  background. Tall photos are not cropped through the face. No titles on Candids or Spotlight.
-  Party Room (30 s), Team Member Spotlight (one photo at a time, 20 s, for 120 s, letterboxed),
-  Logo History (20 s), FZ Rewards Explain (30 s).
+  Each pass: Mission & Vision (20 s), 10–15 candid photos, one ad, 2–3 Team Member Spotlights
+  (20 s each), one ad, the Party Room (30 s), another 10–15 candids, one ad, 2–3 Spotlights,
+  one ad, Logo History (20 s), and FZ Rewards Explain (30 s). Then it repeats. Candid layouts
+  still change every 5–8 s (2x2, mosaic, zoom, or a sliding row). Landscape photos in that row
+  use wide tiles; tall frames are only for portraits. Ads are a shuffled set of the marketing
+  images. Book Your Holiday Party keeps its 11-01 to 12-20 window, and the Community Impact
+  video plays to the end. To mix in another photo folder later, sync it into manifest.json
+  under a new key and add that key to candidPools in cpr/family-room/index.html.
   Candids and spotlight photos stay in the public Drive folders. The "Family Room photos"
   GitHub Action lists those folders every Sunday at about 6 AM Central (and when someone
   runs it by hand), saves JPEGs under cpr/family-room/photos/, and updates manifest.json.

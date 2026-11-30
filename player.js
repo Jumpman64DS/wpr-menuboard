@@ -13,6 +13,7 @@
   var STORE = CPR ? 'cpr' : 'wpr';
   var SCHED_KEY = CPR ? 'cprSched' : 'wprSched';
   var sched = null, adIdx = 0, deckPos = 0, lastDeck = '', sinceAd = 0, adSlots = 0, lastFile = '', logArr = [];
+  var adQueue = [], adSetKey = '', lastQueued = null;
   window.__log = logArr;
 
   function asset(file) { return ROOT + file; }
@@ -124,7 +125,8 @@
     if (adList && adList.length && (deck.adsOnly || sinceAd >= (sched.adEvery || 1))) {
       var rot = sched.menuInRotation, nxt = (!deck.adsOnly && deck.slides && deck.slides.length) ? deck.slides[deckPos % deck.slides.length] : null;
       if (rot && rot.file && rot.everyNthAd && (adSlots + 1) % rot.everyNthAd === 0 && lastFile !== rot.file && (!nxt || nxt.file !== rot.file)) return rot.file;
-      return adList[adIdx % adList.length].file;
+      var upcoming = peekQueuedAd(adList);
+      return upcoming ? upcoming.file : null;
     }
     if (deck.slides && deck.slides.length) return deck.slides[deckPos % deck.slides.length].file;
     return null;
@@ -182,6 +184,84 @@
     if (el.ended) { go(); }
   }
 
+  function shuffle(list) {
+    var a = list.slice(), i, j, tmp;
+    for (i = a.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); tmp = a[i]; a[i] = a[j]; a[j] = tmp; }
+    return a;
+  }
+  function adTags(a) {  // categories used only to spread the playlist; the sheet order is not the play order
+    var name = (a.name || '') + ' ' + (a.file || '');
+    return {
+      fz: /\bFZ\b|fun\s*zone/i.test(name),
+      store: !!(a.stores && a.stores.length),
+      dated: !!(a.start && a.end),
+      video: isVideo(a.file)
+    };
+  }
+  function adClash(a, b) {
+    if (!a || !b) return 0;
+    var x = adTags(a), y = adTags(b), n = 0;
+    if (x.fz && y.fz) n += 50;
+    if (x.store && y.store) n += 8;
+    if (x.dated && y.dated) n += 8;
+    if (x.video && y.video) n += 8;
+    return n;
+  }
+  function adPrimary(a) {
+    var t = adTags(a);
+    if (t.fz) return 'fz';
+    if (t.video) return 'video';
+    if (t.store) return 'store';
+    if (t.dated) return 'dated';
+    return 'rest';
+  }
+  function spreadAds(list, prev) {  // one of each active ad; Fun Zone, store-only, dated, and video ads are kept apart
+    var buckets = {}, i, k, keys, out = [], last, bestK, bestRank, rank;
+    for (i = 0; i < list.length; i++) {
+      k = adPrimary(list[i]);
+      if (!buckets[k]) buckets[k] = [];
+      buckets[k].push(list[i]);
+    }
+    keys = [];
+    for (k in buckets) { buckets[k] = shuffle(buckets[k]); keys.push(k); }
+    while (out.length < list.length) {
+      last = out.length ? out[out.length - 1] : prev;
+      bestK = null; bestRank = -1e9;
+      for (i = 0; i < keys.length; i++) {
+        k = keys[i];
+        if (!buckets[k].length) continue;
+        rank = buckets[k].length - adClash(last, buckets[k][0]) * 1000;
+        if (out.length && buckets[k].length === 1) rank -= adClash(buckets[k][0], out[0]) * 1000;
+        if (rank > bestRank) { bestRank = rank; bestK = k; }
+      }
+      out.push(buckets[bestK].shift());
+    }
+    return out;
+  }
+  function adSet(list) {
+    var files = [], i;
+    for (i = 0; i < list.length; i++) files.push(list[i].file);
+    files.sort();
+    return files.join('|');
+  }
+  function fillAdQueue(list) {
+    var key = adSet(list);
+    if (key !== adSetKey || !adQueue.length) {
+      adSetKey = key;
+      adQueue = spreadAds(list, lastQueued);
+    }
+  }
+  function takeQueuedAd(list) {
+    fillAdQueue(list);
+    var ad = adQueue.shift();
+    lastQueued = ad || lastQueued;
+    return ad;
+  }
+  function peekQueuedAd(list) {
+    fillAdQueue(list);
+    return adQueue[0] || null;
+  }
+
   function step() {
     if (!sched) { loadSchedule(function () { wait(sched ? 0 : 5, step); }); return; }
     var n = now(), pick = pickDeck(n), item, kind = 'price', deck;
@@ -201,7 +281,7 @@
       adSlots++;   // ad spots keep their cadence; showing the menu does not rewind the ad list
       if (rot && rot.file && rot.everyNthAd && adSlots % rot.everyNthAd === 0 && lastFile !== rot.file && (!nxt || nxt.file !== rot.file)) takeMenu = true;
       if (takeMenu) { item = { file: rot.file, seconds: rot.seconds || 10 }; kind = 'menu'; }
-      else { item = adList[adIdx++ % adList.length]; kind = 'ad'; }
+      else { item = takeQueuedAd(adList); kind = 'ad'; }
       sinceAd = 0;
     } else if (hasSlides) { item = deck.slides[deckPos++ % deck.slides.length]; sinceAd++; }
     else { clearStage(); lastFile = ''; dbg.textContent = 'time: ' + stamp + '\ndeck: ' + pick.deck + ' (no slides)'; logArr.push('blank'); wait(10, step); return; }
