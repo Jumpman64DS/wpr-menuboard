@@ -24,9 +24,11 @@ except ImportError:
 
 ROOT = Path(__file__).resolve().parent
 MANIFEST = ROOT / "manifest.json"
+# In-Store Marketing Screens copies. Candids includes subfolder
+# "4th of July and Parade" (1n-cLuWLzTGPUo2KLdYwuH8ar2I-awvcX).
 FOLDERS = {
-    "candids": "1WHS4yjzhMEMj3kpg29Ng3cMysHruzjG-",
-    "spotlight": "18YvviR1b2aDz8IwDOJRN8vJfF_lqJD6o",
+    "candids": "1POgob5UUcdgk1_Xxs5nz_smfSwcAY1k1",
+    "spotlight": "18z4hS2hI0Ttmv-Qx33ZFzLEupzUBPNdH",
 }
 UA = {"User-Agent": "Mozilla/5.0 (compatible; wpr-family-room-sync)"}
 MAX_W = 1920
@@ -115,10 +117,17 @@ def looks_like_image(data):
         return True
     if data[:4] == b"RIFF" and len(data) >= 12 and data[8:12] == b"WEBP":
         return True
-    if len(data) >= 12 and data[4:8] == b"ftyp" and data[8:12] in (
-        b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1", b"avif"):
-        return True
+    if len(data) >= 12 and data[4:8] == b"ftyp":
+        brands = data[8:32]
+        if any(b in brands for b in (
+            b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1", b"heif", b"avif")):
+            return True
     return False
+
+
+def is_heif(data):
+    return len(data) >= 12 and data[4:8] == b"ftyp" and any(
+        b in data[8:64] for b in (b"heic", b"heix", b"heif", b"mif1", b"msf1", b"hevc"))
 
 
 def download(fid):
@@ -197,7 +206,10 @@ def sync_kind(kind, folder_id, with_meta=False):
         rel = "photos/%s/%s.jpg" % (kind, safe)
         try:
             raw = download(fid)
+            heif = is_heif(raw)
             jpeg = to_jpeg(raw)
+            if heif:
+                print("converted HEIF", fid, "to", path.name, len(jpeg))
         except Exception as exc:
             if path.exists():
                 print("keep existing", path.name, "download failed:", exc)
