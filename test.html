@@ -12,7 +12,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#111;overflow:hid
 #stage img{-o-object-fit:cover;object-fit:cover}
 #stage video{-o-object-fit:contain;object-fit:contain}
 #label{position:fixed;top:10px;left:10px;z-index:8;padding:7px 11px 6px;background:rgba(0,0,0,.78);color:#fff;font:15px/1.3 "Segoe UI",system-ui,sans-serif;border-radius:8px;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.35)}
-#label.off{display:none}
+#count{position:fixed;top:10px;right:10px;z-index:8;padding:5px 9px;background:rgba(0,0,0,.78);color:#fff;font:14px/1.2 "Segoe UI",system-ui,sans-serif;border-radius:8px;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+#label.off,#count.off{display:none}
 #name{font-weight:700;font-size:16px;margin:0 0 1px}
 .yes{color:#3dde6a;font-weight:700}
 .no{color:#ff5c5c;font-weight:700}
@@ -27,6 +28,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#111;overflow:hid
   <div id="when"></div>
   <div id="flag"></div>
 </div>
+<div id="count"></div>
 <script src="player.js"></script>
 <script>
 (function () {
@@ -41,7 +43,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#111;overflow:hid
   if (!(sec > 0)) sec = 5;
   var labelOn = q.label !== '0';
   function applyLabel() {
-    document.getElementById('label').className = labelOn ? '' : 'off';
+    var cls = labelOn ? '' : 'off';
+    document.getElementById('label').className = cls;
+    document.getElementById('count').className = cls;
     document.body.setAttribute('data-label', labelOn ? '1' : '0');
   }
   applyLabel();
@@ -105,6 +109,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#111;overflow:hid
   function paint(row, n) {
     var win = row.windows[0] || { start: '', end: '' }, i;
     for (i = 0; i < row.windows.length; i++) { if (row.windows[i].start && row.windows[i].end) { win = row.windows[i]; break; } }
+    document.getElementById('count').textContent = n + ' / ' + order.length;
     document.getElementById('name').textContent = row.names.join(' / ') || row.file.split('/').pop();
     mark('wpr', 'WPR', row.wpr);
     mark('cpr', 'CPR', row.cpr);
@@ -113,6 +118,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#111;overflow:hid
     document.body.setAttribute('data-wpr', document.getElementById('wpr').textContent);
     document.body.setAttribute('data-cpr', document.getElementById('cpr').textContent);
     document.body.setAttribute('data-when', document.getElementById('when').textContent);
+    document.body.setAttribute('data-count', n + ' / ' + order.length);
     document.body.setAttribute('data-index', String(n));
     document.body.setAttribute('data-total', String(order.length));
   }
