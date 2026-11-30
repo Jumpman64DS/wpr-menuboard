@@ -11,7 +11,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#111;overflow:hid
 #stage img.on,#stage video.on{opacity:1}
 #stage img{-o-object-fit:cover;object-fit:cover}
 #stage video{-o-object-fit:contain;object-fit:contain}
-#label{position:fixed;top:10px;left:10px;z-index:8;padding:7px 11px 6px;background:rgba(0,0,0,.78);color:#fff;font:15px/1.3 "Segoe UI",system-ui,sans-serif;border-radius:8px;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+#label{position:fixed;top:10px;left:10px;z-index:8;max-width:440px;padding:7px 11px 6px;background:rgba(0,0,0,.78);color:#fff;font:15px/1.3 "Segoe UI",system-ui,sans-serif;border-radius:8px;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 #count{position:fixed;top:10px;right:10px;z-index:8;padding:5px 9px;background:rgba(0,0,0,.78);color:#fff;font:14px/1.2 "Segoe UI",system-ui,sans-serif;border-radius:8px;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 #label.off,#count.off{display:none}
 #name{font-weight:700;font-size:16px;margin:0 0 1px}
@@ -77,6 +77,46 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#111;overflow:hid
     var nxt = pair(y + 1);
     return nxt ? nxt.text : cur.text;
   }
+  var DAY = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  var DECKS = {lunch:'Lunch', dinner:'Dinner', weekend:'Weekend', holiday:'Holiday', menu:'Menu', closing:'Closing', nonopen:'Non-open', marketing:'Marketing'};
+  function deckLabel(name) { return DECKS[name] || name || 'Slide'; }
+  function clock(hhmm) {
+    var p = String(hhmm || '').split(':'), h = +p[0], m = +p[1] || 0, ap = h >= 12 ? 'PM' : 'AM', h12 = h % 12;
+    if (!h12) h12 = 12;
+    return h12 + (m ? ':' + (m < 10 ? '0' : '') + m : '') + ' ' + ap;
+  }
+  function daySpan(days) {
+    var on = {}, i, n = 0, seq = [1, 2, 3, 4, 5, 6, 7], start = 0, runs = [], run = null, d, prev;
+    for (i = 0; i < days.length; i++) { if (!on[days[i]]) { on[days[i]] = 1; n++; } }
+    if (n >= 7) return 'every day';
+    for (i = 0; i < 7; i++) { d = seq[i]; prev = seq[(i + 6) % 7]; if (on[d] && !on[prev]) { start = i; break; } }
+    for (i = 0; i < 7; i++) {
+      d = seq[(start + i) % 7];
+      if (on[d]) { if (!run) run = [d, d]; else run[1] = d; }
+      else if (run) { runs.push(run); run = null; }
+    }
+    if (run) runs.push(run);
+    return runs.map(function (r) { return r[0] === r[1] ? DAY[r[0]] : DAY[r[0]] + '\u2013' + DAY[r[1]]; }).join(', ');
+  }
+  function nth(n) {
+    var teen = n % 100, last = n % 10, suf = 'th';
+    if (teen < 11 || teen > 13) { if (last === 1) suf = 'st'; else if (last === 2) suf = 'nd'; else if (last === 3) suf = 'rd'; }
+    return n + suf;
+  }
+  function slideTitle(row) {
+    if (row.decks.indexOf('menu') >= 0) return 'Menu';
+    var labels = [], i, lab;
+    for (i = 0; i < row.decks.length; i++) {
+      lab = deckLabel(row.decks[i]);
+      if (labels.indexOf(lab) < 0) labels.push(lab);
+    }
+    return labels.join(' / ') || 'Slide';
+  }
+  function slideWhen(row) {
+    if (!row.whens.length) return 'Year-round';
+    if (row.whens.length === 1) return row.whens[0];
+    return row.whens.join(' \u00b7 ');
+  }
   function mark(id, label, on) {
     var el = document.getElementById(id);
     el.textContent = '';
@@ -96,6 +136,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#111;overflow:hid
   var byFile = {}, order = [];
   function consider(ad, fromStore) {
     if (!ad || !ad.file) return;
+    if (slideBy[ad.file]) { if (ad.enabled !== false) slideBy[ad.file][fromStore] = true; return; }
     var row = byFile[ad.file];
     if (!row) {
       row = byFile[ad.file] = { file: ad.file, names: [], wpr: false, cpr: false, windows: [], seenW: {} };
@@ -109,11 +150,13 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#111;overflow:hid
   function paint(row, n) {
     var win = row.windows[0] || { start: '', end: '' }, i;
     for (i = 0; i < row.windows.length; i++) { if (row.windows[i].start && row.windows[i].end) { win = row.windows[i]; break; } }
+    var title = row.role === 'slide' ? (row.title || 'Slide') : (row.names.join(' / ') || row.file.split('/').pop());
+    var whenText = row.role === 'slide' ? (row.whenText || 'Year-round') : dateLine(win.start, win.end);
     document.getElementById('count').textContent = n + ' / ' + order.length;
-    document.getElementById('name').textContent = row.names.join(' / ') || row.file.split('/').pop();
+    document.getElementById('name').textContent = title;
     mark('wpr', 'WPR', row.wpr);
     mark('cpr', 'CPR', row.cpr);
-    document.getElementById('when').textContent = dateLine(win.start, win.end);
+    document.getElementById('when').textContent = whenText;
     document.body.setAttribute('data-name', document.getElementById('name').textContent);
     document.body.setAttribute('data-wpr', document.getElementById('wpr').textContent);
     document.body.setAttribute('data-cpr', document.getElementById('cpr').textContent);
@@ -164,14 +207,67 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#111;overflow:hid
     };
     try { x.send(); } catch (e2) { cb(e2); }
   }
-  var left = 2, failed = [];
+  var left = 2, failed = [], pending = {};
+  var slideBy = {}, slideOrder = [];
+  function addSlide(store, file, deck, whens) {
+    if (!file) return;
+    var row = slideBy[file], i;
+    if (!row) {
+      row = slideBy[file] = { file: file, role: 'slide', names: [], wpr: false, cpr: false, decks: [], whens: [], windows: [], seenW: {} };
+      slideOrder.push(row);
+    }
+    row[store] = true;
+    if (deck && row.decks.indexOf(deck) < 0) row.decks.push(deck);
+    for (i = 0; i < whens.length; i++) { if (row.whens.indexOf(whens[i]) < 0) row.whens.push(whens[i]); }
+  }
+  function harvest(data, store) {
+    if (!data) return;
+    var deckWhens = {}, i, j, name, deck, slides, extras, rule, text, rot;
+    var preferred = ['lunch', 'dinner', 'weekend', 'holiday', 'menu', 'closing', 'nonopen', 'marketing'];
+    function addWhen(deckName, line) {
+      if (!deckName || !line) return;
+      if (!deckWhens[deckName]) deckWhens[deckName] = [];
+      if (deckWhens[deckName].indexOf(line) < 0) deckWhens[deckName].push(line);
+    }
+    for (i = 0; i < (data.rules || []).length; i++) {
+      rule = data.rules[i];
+      text = deckLabel(rule.deck) + ', ' + daySpan(rule.days || []) + ' ' + clock(rule.from) + '\u2013' + clock(rule.to);
+      addWhen(rule.deck, text);
+    }
+    for (i = 0; i < (data.holidays || []).length; i++) addWhen(data.holidays[i].deck || 'holiday', 'Holiday days');
+    function takeDeck(deckName) {
+      deck = (data.decks || {})[deckName];
+      if (!deck) return;
+      slides = deck.slides || [];
+      for (j = 0; j < slides.length; j++) addSlide(store, slides[j].file, deckName, deckWhens[deckName] || []);
+      extras = deck.extraAds || [];
+      for (j = 0; j < extras.length; j++) consider(extras[j], store);
+    }
+    for (i = 0; i < preferred.length; i++) if ((data.decks || {})[preferred[i]]) takeDeck(preferred[i]);
+    for (name in (data.decks || {})) {
+      var known = false;
+      for (i = 0; i < preferred.length; i++) if (preferred[i] === name) known = true;
+      if (!known) takeDeck(name);
+    }
+    rot = data.menuInRotation;
+    if (rot && rot.file) addSlide(store, rot.file, 'menu', ['Every ' + nth(rot.everyNthAd || 6) + ' ad']);
+    for (i = 0; i < (data.ads || []).length; i++) consider(data.ads[i], store);
+  }
   function take(which, url, store) {
     getJSON(url, function (err, data) {
       if (err || !data || !data.ads) failed.push(which);
-      else { var n; for (n = 0; n < data.ads.length; n++) consider(data.ads[n], store); }
+      else pending[store] = data;
       if (--left) return;
+      if (pending.wpr) harvest(pending.wpr, 'wpr');
+      if (pending.cpr) harvest(pending.cpr, 'cpr');
+      var i;
+      for (i = 0; i < slideOrder.length; i++) {
+        slideOrder[i].title = slideTitle(slideOrder[i]);
+        slideOrder[i].whenText = slideWhen(slideOrder[i]);
+      }
+      order = slideOrder.concat(order);
       document.body.setAttribute('data-ready', order.length ? '1' : '0');
-      if (!order.length) { document.getElementById('name').textContent = 'No ads loaded'; note(failed.length ? ('Could not read ' + failed.join(' and ')) : ''); return; }
+      if (!order.length) { document.getElementById('name').textContent = 'No slides loaded'; note(failed.length ? ('Could not read ' + failed.join(' and ')) : ''); return; }
       go(0);
     });
   }
