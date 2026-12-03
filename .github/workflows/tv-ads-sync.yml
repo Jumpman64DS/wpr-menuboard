@@ -28,6 +28,11 @@ jobs:
       - run: python scripts/sync_tv_ads.py
         env:
           GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
+      - name: Record dashboard status
+        if: always()
+        run: python scripts/record_dashboard_status.py ads "${{ job.status }}"
+        env:
+          GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
       - name: Commit ad changes
         run: |
           git config user.name "github-actions[bot]"

@@ -23,8 +23,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pillow pillow-heif
+      - run: pip install pillow pillow-heif google-auth google-api-python-client
       - run: python cpr/family-room/sync_photos.py
+      - name: Record dashboard status
+        if: always()
+        run: python scripts/record_dashboard_status.py photos "${{ job.status }}"
+        env:
+          GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
       - name: Commit photo changes
         run: |
           git config user.name "github-actions[bot]"
