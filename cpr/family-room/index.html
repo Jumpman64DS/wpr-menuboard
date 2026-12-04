@@ -6,35 +6,31 @@
 html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:hidden;cursor:none}
 #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#1a120c;overflow:hidden;
   -webkit-transform-origin:0 0;transform-origin:0 0}
-#wash{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:#1a120c}
-.wash{position:absolute;left:-8%;top:-8%;width:116%;height:116%;opacity:0;
-  -o-object-fit:cover;object-fit:cover;-webkit-filter:blur(16px) brightness(.82) saturate(1.2);filter:blur(16px) brightness(.82) saturate(1.2);
-  transition:opacity .9s ease}
-.wash.on{opacity:1}
-#washDim{position:absolute;left:0;top:0;width:1920px;height:1080px;background:rgba(0,0,0,.22);transition:background-color .9s ease}
-#full,#clip{position:absolute;left:0;top:0;width:1920px;height:1080px;background:transparent;display:none}
-#clip{-o-object-fit:contain;object-fit:contain}
-#full.cover{-o-object-fit:cover;object-fit:cover}
-#full.contain{-o-object-fit:contain;object-fit:contain;-webkit-filter:drop-shadow(0 12px 26px rgba(0,0,0,.4));filter:drop-shadow(0 12px 26px rgba(0,0,0,.4))}
-#gallery{display:none;position:absolute;left:0;top:0;width:1920px;height:1080px;background:transparent;overflow:hidden}
-.tile{position:absolute;overflow:hidden;background:transparent;opacity:0;box-shadow:0 10px 28px rgba(0,0,0,.4)}
-.tile.on{opacity:1;transition:left .8s ease,top .8s ease,width .8s ease,height .8s ease,transform .8s ease,opacity .7s ease}
+.pane{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;opacity:0;z-index:1;background:#1a120c}
+.washbox{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:#1a120c}
+.wash{position:absolute;left:-8%;top:-8%;width:116%;height:116%;opacity:1;
+  -o-object-fit:cover;object-fit:cover;-webkit-filter:blur(16px) brightness(.82) saturate(1.2);filter:blur(16px) brightness(.82) saturate(1.2)}
+.washDim{position:absolute;left:0;top:0;width:1920px;height:1080px;background:rgba(0,0,0,.22)}
+.full,.clip{position:absolute;left:0;top:0;width:1920px;height:1080px;background:transparent}
+.clip{-o-object-fit:contain;object-fit:contain;background:#1a120c}
+.full.cover{-o-object-fit:cover;object-fit:cover}
+.full.contain{-o-object-fit:contain;object-fit:contain;-webkit-filter:drop-shadow(0 12px 26px rgba(0,0,0,.4));filter:drop-shadow(0 12px 26px rgba(0,0,0,.4))}
+.gallery{position:absolute;left:0;top:0;width:1920px;height:1080px;background:transparent;overflow:hidden}
+.tile{position:absolute;overflow:hidden;background:transparent;opacity:1;box-shadow:0 10px 28px rgba(0,0,0,.4)}
 .tile img.fg{position:absolute;left:0;top:0;width:100%;height:100%}
 .tile img.bg{display:none;position:absolute;left:-10%;top:-10%;width:120%;height:120%;-webkit-filter:blur(16px) brightness(.82) saturate(1.2);filter:blur(16px) brightness(.82) saturate(1.2)}
 .tile.zoom img.bg{display:block;-o-object-fit:cover;object-fit:cover}
 .tile.zoom img.fg{left:5%;top:5%;width:90%;height:90%;-o-object-fit:contain;object-fit:contain;-webkit-filter:drop-shadow(0 14px 30px rgba(0,0,0,.45));filter:drop-shadow(0 14px 30px rgba(0,0,0,.45))}
 </style></head><body>
 <div id="stage">
-  <div id="wash"><img id="wash0" class="wash" alt=""><img id="wash1" class="wash" alt=""><div id="washDim"></div></div>
-  <img id="full" alt="">
-  <video id="clip" muted playsinline></video>
-  <div id="gallery"></div>
+  <div class="pane" id="pane0"></div>
+  <div class="pane" id="pane1"></div>
 </div>
 <script>
 // CPR Family Room lobby. Loops all day. ?speed=30 runs faster. ?part=candids jumps to a segment.
 (function () {
-  var stage = document.getElementById('stage'), full = document.getElementById('full'), clip = document.getElementById('clip'), gallery = document.getElementById('gallery');
-  var washEls = [document.getElementById('wash0'), document.getElementById('wash1')], washOn = 0;
+  var stage = document.getElementById('stage');
+  var panes = [document.getElementById('pane0'), document.getElementById('pane1')], front = 0, presentToken = 0, seenScene = false;
   var q = {}; (location.search.replace('?', '').split('&')).forEach(function (p) { if (p) { var kv = p.split('='); q[kv[0]] = decodeURIComponent(kv[1] || ''); } });
   var SPEED = parseFloat(q.speed) || 1;
   var manifest = { candids: [], spotlight: [] };
@@ -52,7 +48,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
   ];
   // Candid layouts mix every list named here. Add 'impact' after that folder is synced into manifest.json.
   var candidPools = ['candids'];
-  var token = 0, tiles = {}, adBag = [], adBagKey = '', pass = null, passAt = 0, partUsed = false;
+  var token = 0, adBag = [], adBagKey = '', pass = null, passAt = 0, partUsed = false;
 
   function fit() {
     var w = window.innerWidth || document.documentElement.clientWidth, h = window.innerHeight || document.documentElement.clientHeight;
@@ -100,11 +96,6 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
     }
     return { filter: 'blur(16px) brightness(' + bright.toFixed(2) + ') saturate(1.2)', overlay: overlay };
   }
-  function applyLook(el, L) {
-    var look = washLook(L == null ? 0.45 : L);
-    el.style.webkitFilter = look.filter; el.style.filter = look.filter;
-    document.getElementById('washDim').style.background = 'rgba(0,0,0,' + look.overlay.toFixed(2) + ')';
-  }
   function sampleLum(src, cb) {
     if (lumCache[src] != null) { cb(lumCache[src]); return; }
     var im = new Image();
@@ -122,33 +113,107 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
     im.onerror = function () { cb(0.45); };
     im.src = src;
   }
-  function setWash(src, lum) {
-    if (!src) return;
-    if (lum != null) lumCache[src] = lum;
-    var cur = washEls[washOn];
-    if (cur.getAttribute('src') === src && cur.className.indexOf('on') >= 0) { applyLook(cur, lumCache[src]); return; }
-    var next = washOn ? 0 : 1, el = washEls[next];
-    function go(L) { applyLook(el, L); el.src = src; setTimeout(function () { el.className = 'wash on'; cur.className = 'wash'; washOn = next; }, 40); }
-    if (lumCache[src] != null) go(lumCache[src]); else sampleLum(src, go);
+  function nextFrame(fn) { if (window.requestAnimationFrame) requestAnimationFrame(fn); else setTimeout(fn, 32); }
+  function afterPaint(fn) { nextFrame(function () { nextFrame(fn); }); }
+  function watchReady(el, done) {
+    var finished = false;
+    function fin() { if (finished) return; finished = true; done(); }
+    if (!el) { fin(); return; }
+    if (el.tagName === 'VIDEO') {
+      if (el.readyState >= 3) { fin(); return; }
+      el.oncanplay = fin;
+      el.onerror = fin;
+      setTimeout(fin, 12000);
+      return;
+    }
+    function decoded() {
+      if (el.decode) el.decode().then(fin, fin);
+      else fin();
+    }
+    if (el.complete && el.naturalWidth) { decoded(); return; }
+    el.onload = function () { if (el.naturalWidth) decoded(); else fin(); };
+    el.onerror = fin;
+    setTimeout(fin, 12000);
   }
-  function hideClip() {
-    if (!clip) return;
-    clip.onended = null; clip.ontimeupdate = null; clip.onerror = null;
-    try { clip.pause(); } catch (e) {}
-    clip.style.display = 'none';
+  function whenReady(nodes, cb) {
+    var left = nodes.length;
+    if (!left) { cb(); return; }
+    function one() { if (--left === 0) cb(); }
+    for (var i = 0; i < nodes.length; i++) watchReady(nodes[i], one);
   }
-  function showFull(src, fitName, lum) {
-    hideClip();
-    clearGallery();
-    setWash(src, lum);
-    full.className = fitName;
-    full.style.display = 'block';
-    full.src = src;
+  // Fade the new scene in over the one already on screen. The new scene stays
+  // invisible until its pictures are decoded, so the TV never flashes empty.
+  function present(fill, shown) {
+    var job = ++presentToken, back = front ? 0 : 1, pane = panes[back], old = panes[front];
+    var fadeMs = Math.max(200, Math.round(800 / SPEED));
+    pane.style.webkitTransition = 'none';
+    pane.style.transition = 'none';
+    pane.style.opacity = '0';
+    pane.style.zIndex = '3';
+    pane.innerHTML = '';
+    var nodes = fill(pane) || [];
+    whenReady(nodes, function () {
+      if (job !== presentToken) return;
+      if (!seenScene) {
+        pane.style.opacity = '1';
+        pane.style.zIndex = '2';
+        front = back;
+        seenScene = true;
+        if (shown) shown();
+        return;
+      }
+      afterPaint(function () {
+        if (job !== presentToken) return;
+        pane.style.webkitTransition = 'opacity ' + (fadeMs / 1000) + 's ease';
+        pane.style.transition = 'opacity ' + (fadeMs / 1000) + 's ease';
+        pane.style.opacity = '1';
+        front = back;
+        if (shown) shown();
+        setTimeout(function () {
+          if (pane !== panes[front]) return;
+          old.style.webkitTransition = 'none';
+          old.style.transition = 'none';
+          old.style.opacity = '0';
+          old.style.zIndex = '1';
+          old.innerHTML = '';
+          pane.style.zIndex = '2';
+        }, fadeMs + 40);
+      });
+    });
   }
-  function clearGallery() {
-    gallery.style.display = 'none';
-    gallery.innerHTML = '';
-    tiles = {};
+  function washLayer(pane, src, lum) {
+    var look = washLook(lum == null ? 0.45 : lum);
+    var wash = document.createElement('div');
+    wash.className = 'washbox';
+    var wimg = document.createElement('img');
+    wimg.className = 'wash';
+    wimg.alt = '';
+    wimg.src = src;
+    wimg.style.webkitFilter = look.filter;
+    wimg.style.filter = look.filter;
+    var dim = document.createElement('div');
+    dim.className = 'washDim';
+    dim.style.background = 'rgba(0,0,0,' + look.overlay.toFixed(2) + ')';
+    wash.appendChild(wimg);
+    wash.appendChild(dim);
+    pane.appendChild(wash);
+    return wimg;
+  }
+  function showStill(src, fitName, lum, shown) {
+    present(function (pane) {
+      var wimg = washLayer(pane, src, lum);
+      var img = document.createElement('img');
+      img.className = 'full ' + (fitName || 'cover');
+      img.alt = '';
+      img.src = src;
+      pane.appendChild(img);
+      return [img, wimg];
+    }, shown);
+  }
+  function showFull(src, fitName, lum, shown) {
+    if (lum != null) { showStill(src, fitName, lum, shown); return; }
+    if (lumCache[src] != null) { showStill(src, fitName, lumCache[src], shown); return; }
+    sampleLum(src, function (L) { showStill(src, fitName, L, shown); });
   }
   function candidPool() {
     var all = [], i, j, list;
@@ -173,25 +238,34 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
     return adBag.shift() || null;
   }
   function showLobbyAd(ad, done) {
-    clearGallery();
-    full.style.display = 'none';
-    full.removeAttribute('src');
     if (/\.(mp4|webm)$/i.test(ad.file)) {
-      hideClip();
-      clip.style.display = 'block';
-      var finished = false, timer;
-      function go() { if (finished) return; finished = true; clearTimeout(timer); hideClip(); done(); }
-      function arm() { clearTimeout(timer); timer = setTimeout(go, 3 * 60 * 1000); }
-      clip.onended = function () { go(); };
-      clip.ontimeupdate = arm;
-      clip.onerror = arm;
-      clip.src = ad.file;
-      arm();
-      try { var p = clip.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+      present(function (pane) {
+        var v = document.createElement('video');
+        v.className = 'clip';
+        v.muted = true;
+        v.setAttribute('muted', '');
+        v.setAttribute('playsinline', '');
+        v.preload = 'auto';
+        v.src = ad.file;
+        pane.appendChild(v);
+        pane._clip = v;
+        try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+        return [v];
+      }, function () {
+        var v = panes[front]._clip;
+        if (!v) { done(); return; }
+        var finished = false, timer;
+        function go() { if (finished) return; finished = true; clearTimeout(timer); done(); }
+        function arm() { clearTimeout(timer); timer = setTimeout(go, 3 * 60 * 1000); }
+        v.onended = function () { go(); };
+        v.ontimeupdate = arm;
+        v.onerror = arm;
+        arm();
+        try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+      });
       return;
     }
-    showFull(ad.file, 'cover');
-    wait(ad.seconds || 10, done);
+    showFull(ad.file, 'cover', null, function () { wait(ad.seconds || 10, done); });
   }
   function makeTile(p) {
     var tile = document.createElement('div');
@@ -201,17 +275,18 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
     tile.appendChild(bg); tile.appendChild(fg);
     return tile;
   }
-  function place(tile, s, snap) {
-    if (snap) tile.style.transition = 'none';
+  function place(tile, s) {
+    tile.style.webkitTransition = 'none';
+    tile.style.transition = 'none';
     tile.style.left = s.x + 'px';
     tile.style.top = s.y + 'px';
     tile.style.width = s.w + 'px';
     tile.style.height = s.h + 'px';
-    tile.style.opacity = s.opacity == null ? '1' : String(s.opacity);
+    tile.style.opacity = '1';
     var rot = s.rot || 0, scale = s.scale == null ? 1 : s.scale;
     var tr = 'rotate(' + rot + 'deg) scale(' + scale + ')';
     tile.style.webkitTransform = tr; tile.style.transform = tr;
-    tile.className = 'tile' + (s.zoom ? ' zoom' : '') + (snap ? '' : ' on');
+    tile.className = 'tile' + (s.zoom ? ' zoom' : '');
     var fg = tile.getElementsByClassName('fg')[0], bg = tile.getElementsByClassName('bg')[0];
     var fit = s.fit || 'contain';
     var pos = s.pos === 'top' ? '50% 8%' : objectPos(tile.photo);
@@ -221,48 +296,27 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
     }
     fg.style.objectFit = fit; fg.style.webkitObjectFit = fit;
     fg.style.objectPosition = pos; fg.style.webkitObjectPosition = pos;
-    if (!snap) tile.style.transition = '';
   }
-  function render(photos, slots) {
-    gallery.style.display = 'block';
-    full.style.display = 'none';
-    full.removeAttribute('src');
-    var keep = {}, i, p, s, tile, stale = [];
-    for (i = 0; i < photos.length; i++) {
-      p = photos[i]; s = slots[i];
-      keep[p.file] = 1;
-      tile = tiles[p.file];
-      if (!tile) {
+  function render(photos, slots, shown) {
+    present(function (pane) {
+      var nodes = [], i, p, s, tile, gallery;
+      if (photos[0]) nodes.push(washLayer(pane, photos[0].file, photos[0].lum));
+      gallery = document.createElement('div');
+      gallery.className = 'gallery';
+      for (i = 0; i < photos.length; i++) {
+        p = photos[i];
+        s = slots[i];
         tile = makeTile(p);
         tile.photo = p;
-        tiles[p.file] = tile;
-        var start = { x: s.enter === 'left' ? s.x - 820 : s.x, y: s.y, w: s.w, h: s.h, rot: 0, scale: s.zoom ? 0.64 : 0.97, opacity: 0, fit: s.fit, zoom: s.zoom };
-        place(tile, start, true);
+        place(tile, s);
         gallery.appendChild(tile);
+        nodes.push(tile.getElementsByClassName('fg')[0]);
+        nodes.push(tile.getElementsByClassName('bg')[0]);
       }
-      tile.photo = p;
-      tile._slot = s;
-    }
-    for (var file in tiles) { if (!keep[file]) stale.push(tiles[file]); }
-    if (photos[0]) setWash(photos[0].file, photos[0].lum);
-    gallery.offsetWidth;
-    setTimeout(function () {
-      for (i = 0; i < photos.length; i++) {
-        tile = tiles[photos[i].file];
-        place(tile, tile._slot, false);
-      }
-      for (i = 0; i < stale.length; i++) {
-        stale[i].style.opacity = '0';
-        stale[i].style.webkitTransform = 'translate(180px,0) rotate(5deg)';
-        stale[i].style.transform = 'translate(180px,0) rotate(5deg)';
-      }
-    }, 40);
-    setTimeout(function () {
-      for (i = 0; i < stale.length; i++) {
-        if (stale[i].parentNode) stale[i].parentNode.removeChild(stale[i]);
-        for (file in tiles) { if (tiles[file] === stale[i]) delete tiles[file]; }
-      }
-    }, 900);
+      pane.appendChild(gallery);
+      pane._zoom = (slots[0] && slots[0].zoom) ? gallery.getElementsByClassName('tile')[0] : null;
+      return nodes;
+    }, shown);
   }
   function preload(list) {
     for (var i = 0; i < list.length && i < 6; i++) { var im = new Image(); im.src = list[i].file || list[i]; }
@@ -307,14 +361,33 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
       return got;
     }
     function putBack(list) { deck = deck.concat(list); }
+    function hold(photos, slots, dur, after) {
+      render(photos, slots, function () {
+        if (mine !== token) return;
+        if (slots[0] && slots[0].zoom) {
+          wait(Math.max(0.4, dur - 1.1), function () {
+            var z = panes[front] && panes[front]._zoom;
+            if (z && mine === token) {
+              z.style.webkitTransition = '-webkit-transform .8s ease';
+              z.style.transition = 'transform .8s ease';
+              z.style.webkitTransform = 'scale(0.78)';
+              z.style.transform = 'scale(0.78)';
+            }
+          });
+        }
+        if (after) after();
+      });
+    }
     function beat() {
-      if (mine !== token || shown >= goal) { clearGallery(); if (mine === token) done(); return; }
+      if (mine !== token || shown >= goal) { if (mine === token) done(); return; }
       if (q.photo && stepN === 0) {
         var pinned = null, pi;
         for (pi = 0; pi < all.length; pi++) { if (all[pi].file.indexOf(q.photo) >= 0) pinned = all[pi]; }
         if (pinned) {
-          render([pinned], [{x:0,y:0,w:1920,h:1080,fit:'contain',zoom:true,scale:1}]);
-          shown += 1; stepN++; wait(6, beat); return;
+          hold([pinned], [{x:0,y:0,w:1920,h:1080,fit:'contain',zoom:true,scale:1}], 6, function () {
+            shown += 1; stepN++; wait(6, beat);
+          });
+          return;
         }
       }
       var dur = durs[stepN % durs.length];
@@ -413,18 +486,13 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
           }
         }
       }
-      if (!layout) { clearGallery(); done(); return; }
-      render(photos, slots);
-      if (slots[0] && slots[0].zoom) {
-        wait(Math.max(0.4, dur - 1.1), function () {
-          var z = tiles[photos[0].file];
-          if (z && mine === token) { z.style.webkitTransform = 'scale(0.78)'; z.style.transform = 'scale(0.78)'; }
-        });
-      }
-      if (deck.length) preload(deck.slice(Math.max(0, deck.length - 6)));
-      shown += photos.length;
-      stepN++;
-      wait(dur, beat);
+      if (!layout) { done(); return; }
+      hold(photos, slots, dur, function () {
+        if (deck.length) preload(deck.slice(Math.max(0, deck.length - 6)));
+        shown += photos.length;
+        stepN++;
+        wait(dur, beat);
+      });
     }
     preload(all.slice(0, 8));
     beat();
@@ -433,20 +501,18 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
   function makePass() {
     function candid() { return { kind: 'candids', count: 10 + Math.floor(Math.random() * 6), id: 'candids' }; }
     function spot() { return { kind: 'spot', count: 2 + Math.floor(Math.random() * 2), id: 'spotlight' }; }
-    return [
-      { kind: 'full', src: 'mission-vision.jpg', seconds: 20, id: 'mission' },
-      candid(),
-      { kind: 'ad', id: 'ad' },
-      spot(),
-      { kind: 'ad', id: 'ad' },
-      { kind: 'full', src: 'party-room.jpg', seconds: 30, id: 'party' },
-      candid(),
-      { kind: 'ad', id: 'ad' },
-      spot(),
-      { kind: 'ad', id: 'ad' },
+    function ads() {
+      var n = 1 + Math.floor(Math.random() * 3), steps = [], i;
+      for (i = 0; i < n; i++) steps.push({ kind: 'ad', id: 'ad' });
+      return steps;
+    }
+    var seq = [{ kind: 'full', src: 'mission-vision.jpg', seconds: 20, id: 'mission' }, candid()];
+    seq = seq.concat(ads(), [spot()], ads(), [{ kind: 'full', src: 'party-room.jpg', seconds: 30, id: 'party' }, candid()]);
+    seq = seq.concat(ads(), [spot()], ads(), [
       { kind: 'full', src: 'logo-history.jpg', seconds: 20, id: 'logo' },
       { kind: 'full', src: '../../ads/drive/1LWpS2kEIauQxqLcK7daJzLiIakYO-cvP.jpg', seconds: 30, id: 'rewards' }
-    ];
+    ]);
+    return seq;
   }
   function playSpots(count, done) {
     var shots = pick(manifest.spotlight || [], count);
@@ -457,10 +523,12 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
       if (mine !== token) return;
       if (n >= shots.length) { done(); return; }
       var shot = photo(shots[n]);
-      showFull(shot.file, 'contain', shot.lum);
       if (shots[n + 1]) { var im = new Image(); im.src = photo(shots[n + 1]).file; }
       n++;
-      wait(20, one);
+      showFull(shot.file, 'contain', shot.lum, function () {
+        if (mine !== token) return;
+        wait(20, one);
+      });
     })();
   }
   function play(done) {
@@ -475,7 +543,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
     var step = pass[passAt++];
     var mine = ++token;
     function finish() { if (mine === token) done(); }
-    if (step.kind === 'full') { showFull(step.src, 'cover'); wait(step.seconds, finish); return; }
+    if (step.kind === 'full') { showFull(step.src, 'cover', null, function () { wait(step.seconds, finish); }); return; }
     if (step.kind === 'spot') { playSpots(step.count, finish); return; }
     if (step.kind === 'ad') {
       var ad = nextLobbyAd();

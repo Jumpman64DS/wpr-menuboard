@@ -104,7 +104,7 @@
   }
   function adsToday(list, date) { var out = [], i; for (i = 0; i < list.length; i++) { if (forThisStore(list[i]) && adOn(list[i], date)) { out.push(list[i]); } } return out; }
   function isVideo(f) { return /\.(mp4|webm)$/i.test(f); }
-  var showing = null, preloaded = {}, FADE = 700;
+  var showing = null, preloaded = {}, FADE = 700, showGen = 0;
   function clearStage() { while (stage.firstChild) { stage.removeChild(stage.firstChild); } showing = null; }
   function nextFrame(fn) { if (window.requestAnimationFrame) requestAnimationFrame(fn); else setTimeout(fn, 32); }
   function afterPaint(fn) { nextFrame(function () { nextFrame(fn); }); }
@@ -132,11 +132,11 @@
     return null;
   }
   function show(file, done) {   // decode first, then crossfade. The slide on screen stays until the new one is painted.
-    var el, fired = false, old = showing, fromCache = preloaded[file];
+    var el, fired = false, old = showing, fromCache = preloaded[file], gen = ++showGen;
     if (fromCache && !fromCache.parentNode) { el = fromCache; delete preloaded[file]; }
-    function fail() { if (fired) { return; } fired = true; clearTimeout(tm); done(false, null); }
+    function fail() { if (fired || gen !== showGen) { return; } fired = true; clearTimeout(tm); done(false, null); }
     function reveal() {
-      if (fired) { return; } fired = true; clearTimeout(tm);
+      if (fired || gen !== showGen) { return; } fired = true; clearTimeout(tm);
       if (!el.parentNode) stage.appendChild(el);   // on top of the current slide; do not remove that slide yet
       el.offsetWidth;                               // commit opacity 0 before the fade
       el.className = 'on';
