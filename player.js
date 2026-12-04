@@ -37,12 +37,58 @@
   function mins(s) { var p = s.split(':'); return +p[0] * 60 + +p[1]; }
   function inList(a, v) { for (var i = 0; i < a.length; i++) { if (a[i] === v) return true; } return false; }
 
+  // weekday in a holiday rule is 1=Monday .. 7=Sunday, same as the schedule rules. n=-1 is the last one that month.
+  function nthWeekday(year, month, weekday, n) {
+    var target = weekday === 7 ? 0 : weekday, day, cursor, dow, lastDay;
+    if (n < 0) {
+      cursor = new Date(Date.UTC(year, month, 0));
+      dow = cursor.getUTCDay();
+      day = cursor.getUTCDate() - ((dow - target + 7) % 7);
+    } else {
+      cursor = new Date(Date.UTC(year, month - 1, 1));
+      dow = cursor.getUTCDay();
+      day = 1 + ((target - dow + 7) % 7) + (n - 1) * 7;
+      lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+      if (day < 1 || day > lastDay) return '';
+    }
+    return year + '-' + pad(month) + '-' + pad(day);
+  }
+  function holidayDate(h, year) {  // the YYYY-MM-DD this entry uses in that year, or ''
+    var md, month, weekday, n;
+    if (!h) return '';
+    if (h.md) {
+      md = String(h.md).replace(/\s+/g, '');
+      if (/^\d{2}-\d{2}$/.test(md)) return year + '-' + md;
+    }
+    if (h.date) {
+      md = String(h.date).replace(/\s+/g, '');
+      if (/^\d{4}-\d{2}-\d{2}$/.test(md)) return md;
+      if (/^\d{2}-\d{2}$/.test(md)) return year + '-' + md;
+    }
+    if (h.rule === 'nthWeekday') {
+      month = +h.month; weekday = +h.weekday; n = +h.n;
+      if (!month || !weekday || n !== n || !n) return '';
+      return nthWeekday(year, month, weekday, n);
+    }
+    return '';
+  }
+  function atTime(iso) {  // same shape as now(), for ?test=2027-01-18T12:00
+    var m = String(iso || '').match(/(\d+)-(\d+)-(\d+)T(\d+):(\d+)/), d;
+    if (!m) return null;
+    d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]));
+    return { date: d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()), dow: d.getUTCDay() || 7, min: d.getUTCHours() * 60 + d.getUTCMinutes() };
+  }
   // Same order as Displai: holiday list first, then the rules top to bottom. First match wins.
-  function pickDeck(n) {
-    var i, h, r;
-    for (i = 0; i < (sched.holidays || []).length; i++) { h = sched.holidays[i];
-      if (h.date === n.date && n.min >= mins(h.from) && n.min < mins(h.to)) return { deck: h.deck || 'holiday', why: 'HOLIDAY ' + h.name }; }
-    for (i = 0; i < (sched.rules || []).length; i++) { r = sched.rules[i];
+  // A holiday window replaces lunch, dinner, and weekend. Closing and the other rules still win outside that window.
+  function pickDeck(n, schedule) {
+    var src = schedule || sched, i, h, r, year, date;
+    year = +String(n.date).slice(0, 4);
+    for (i = 0; i < ((src && src.holidays) || []).length; i++) {
+      h = src.holidays[i];
+      date = holidayDate(h, year);
+      if (date === n.date && n.min >= mins(h.from) && n.min < mins(h.to)) return { deck: h.deck || 'holiday', why: 'HOLIDAY ' + h.name };
+    }
+    for (i = 0; i < ((src && src.rules) || []).length; i++) { r = src.rules[i];
       if (inList(r.days, n.dow) && n.min >= mins(r.from) && n.min < mins(r.to)) return { deck: r.deck, why: r.name }; }
     return { deck: null, why: 'outside all windows' };
   }
@@ -298,7 +344,7 @@
   }
 
   if (ADTEST) {   // test.html drives the playlist; the stage, fade, and video playback above stay the store's
-    window.__board = { show: show, preload: preload, isVideo: isVideo, resolveWindow: resolveWindow, playUntilEnd: playUntilEnd, fit: fit };
+    window.__board = { show: show, preload: preload, isVideo: isVideo, resolveWindow: resolveWindow, playUntilEnd: playUntilEnd, fit: fit, holidayDate: holidayDate, pickDeck: pickDeck, atTime: atTime };
     return;
   }
   loadSchedule(step);

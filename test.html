@@ -289,7 +289,24 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#111;overflow:hid
       text = deckLabel(rule.deck) + ', ' + daySpan(rule.days || []) + ' ' + clock(rule.from) + '\u2013' + clock(rule.to);
       addWhen(rule.deck, text);
     }
-    for (i = 0; i < (data.holidays || []).length; i++) addWhen(data.holidays[i].deck || 'holiday', 'Holiday days');
+    var holidayYear = new Date().getFullYear(), simNow = (q.test && board.atTime) ? board.atTime(q.test) : null;
+    if (simNow) holidayYear = +String(simNow.date).slice(0, 4);
+    (function () {
+      var list = data.holidays || [], groups = {}, i, h, key, date, md, bucket;
+      for (i = 0; i < list.length; i++) {
+        h = list[i];
+        key = (h.deck || 'holiday') + '\n' + (h.from || '') + '\n' + (h.to || '');
+        if (!groups[key]) groups[key] = { deck: h.deck || 'holiday', from: h.from, to: h.to, bits: [] };
+        date = board.holidayDate ? board.holidayDate(h, holidayYear) : (h.date || '');
+        md = date && String(date).length >= 10 ? pretty(date.slice(5)) : '';
+        groups[key].bits.push((h.name || 'Holiday') + (md ? ' ' + md : ''));
+      }
+      for (key in groups) {
+        bucket = groups[key];
+        addWhen(bucket.deck, 'Holiday days' + (bucket.from && bucket.to ? ', ' + clock(bucket.from) + '\u2013' + clock(bucket.to) : ''));
+        if (bucket.bits.length) addWhen(bucket.deck, bucket.bits.join(', '));
+      }
+    })();
     function takeDeck(deckName) {
       deck = (data.decks || {})[deckName];
       if (!deck) return;
@@ -331,7 +348,22 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#111;overflow:hid
       }
       document.body.setAttribute('data-ready', order.length ? '1' : '0');
       if (!order.length) { document.getElementById('name').textContent = 'No slides loaded'; note(failed.length ? ('Could not read ' + failed.join(' and ')) : ''); return; }
-      go(0);
+      (function () {
+        var sim, pick, i, row;
+        if (!(q.test && board.atTime && board.pickDeck && pending.wpr)) { go(0); return; }
+        sim = board.atTime(q.test);
+        if (!sim) { go(0); return; }
+        pick = board.pickDeck(sim, pending.wpr);
+        document.body.setAttribute('data-sim', (pick && pick.why) || '');
+        document.body.setAttribute('data-sim-deck', (pick && pick.deck) || '');
+        if (pick && pick.deck) {
+          for (i = 0; i < order.length; i++) {
+            row = order[i];
+            if (row.role === 'slide' && row.wpr && row.decks.indexOf(pick.deck) >= 0) { go(i); return; }
+          }
+        }
+        go(0);
+      })();
     });
   }
   take('schedule.json', 'schedule.json', 'wpr');

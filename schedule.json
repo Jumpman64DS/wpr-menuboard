@@ -5,13 +5,14 @@
   "refreshMinutes": 5,
   "outsideWindows": "blank",
   "holidays": [
-    {
-      "date": "2027-01-01",
-      "name": "New Year's Day",
-      "from": "10:00",
-      "to": "22:00",
-      "deck": "holiday"
-    }
+    { "name": "New Year's Day", "md": "01-01", "from": "10:00", "to": "22:00", "deck": "holiday" },
+    { "name": "Martin Luther King Jr. Day", "rule": "nthWeekday", "month": 1, "weekday": 1, "n": 3, "from": "10:00", "to": "22:00", "deck": "holiday" },
+    { "name": "Presidents' Day", "rule": "nthWeekday", "month": 2, "weekday": 1, "n": 3, "from": "10:00", "to": "22:00", "deck": "holiday" },
+    { "name": "Memorial Day", "rule": "nthWeekday", "month": 5, "weekday": 1, "n": -1, "from": "10:00", "to": "22:00", "deck": "holiday" },
+    { "name": "Independence Day", "md": "07-04", "from": "10:00", "to": "22:00", "deck": "holiday" },
+    { "name": "Labor Day", "rule": "nthWeekday", "month": 9, "weekday": 1, "n": 1, "from": "10:00", "to": "22:00", "deck": "holiday" },
+    { "name": "Columbus Day", "rule": "nthWeekday", "month": 10, "weekday": 1, "n": 2, "from": "10:00", "to": "22:00", "deck": "holiday" },
+    { "name": "Veterans Day", "md": "11-11", "from": "10:00", "to": "22:00", "deck": "holiday" }
   ],
   "rules": [
     {

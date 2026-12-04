@@ -445,9 +445,10 @@ def replace_ads(path, ads):
     new = text[:bracket] + "[\n" + body + "\n  ]" + text[end + 1:]
     before = json.loads(text)
     after = json.loads(new)
+    # The sheet sync rewrites only the ads list. Holidays, rules, and decks stay in the file.
     for key, value in before.items():
         if key != "ads" and after.get(key) != value:
-            raise Abort("refusing to change non-ad setting %s in %s" % (key, path.name))
+            raise Abort("refusing to change %s in %s" % (key, path.name))
     if new != text:
         path.write_text(new)
         print("updated", path.relative_to(ROOT), len(ads))
