@@ -1,6 +1,6 @@
 // Menu board player for Wentzville (WPR) and Cottleville (CPR). Plain ES5 for older TV browsers.
 // WPR is served at the site root and reads schedule.json. CPR is served at cpr/ and reads cpr/schedule.json.
-// Options in the URL:  ?test=2027-01-01T12:00 simulates that local time (add &speed=30 to run faster).  ?debug=1 shows the overlay.
+// Options in the URL:  ?test=2027-01-01T12:00 simulates that local time (add &speed=30 to run faster).  ?debug=1 shows the overlay.  ?scale=0.6 or ?zoom=60 forces the board size.
 (function () {
   var stage = document.getElementById('stage'), dbg = document.getElementById('dbg');
   var q = {}; (location.search.replace('?', '').split('&')).forEach(function (p) { if (p) { var kv = p.split('='); q[kv[0]] = decodeURIComponent(kv[1] || ''); } });
@@ -17,13 +17,8 @@
   window.__log = logArr;
 
   function asset(file) { return ROOT + file; }
-  function fit() {  // scale the 1920x1080 stage to fill any screen, centered
-    var w = window.innerWidth || document.documentElement.clientWidth, h = window.innerHeight || document.documentElement.clientHeight;
-    var s = Math.min(w / 1920, h / 1080), x = (w - 1920 * s) / 2, y = (h - 1080 * s) / 2;
-    var t = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
-    stage.style.webkitTransform = t; stage.style.transform = t;
-  }
-  fit(); window.onresize = fit;
+  function fit() { if (window.boardFit) window.boardFit(stage); }
+  fit();
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function now() {  // {date, dow (1=Mon..7=Sun), min since midnight}, in the TV's own time zone (or the simulated time)

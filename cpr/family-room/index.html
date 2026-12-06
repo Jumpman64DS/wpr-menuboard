@@ -1,6 +1,6 @@
 <!doctype html>
 <html><head><link rel="icon" href="data:,"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=0.2,viewport-fit=cover">
 <title>CPR Family Room</title>
 <style>
 html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:hidden;cursor:none}
@@ -26,6 +26,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
   <div class="pane" id="pane0"></div>
   <div class="pane" id="pane1"></div>
 </div>
+<script src="../../kiosk.js"></script>
 <script>
 // CPR Family Room lobby. Loops all day. ?speed=30 runs faster. ?part=candids jumps to a segment.
 (function () {
@@ -50,13 +51,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
   var candidPools = ['candids'];
   var token = 0, adBag = [], adBagKey = '', pass = null, passAt = 0, partUsed = false;
 
-  function fit() {
-    var w = window.innerWidth || document.documentElement.clientWidth, h = window.innerHeight || document.documentElement.clientHeight;
-    var sc = Math.min(w / 1920, h / 1080), x = (w - 1920 * sc) / 2, y = (h - 1080 * sc) / 2;
-    var t = 'translate(' + x + 'px,' + y + 'px) scale(' + sc + ')';
-    stage.style.webkitTransform = t; stage.style.transform = t;
-  }
-  fit(); window.onresize = fit;
+  function fit() { if (window.boardFit) window.boardFit(stage); }
+  fit();
   function wait(sec, cb) { setTimeout(cb, sec * 1000 / SPEED); }
   function shuffle(list) {
     var a = list.slice(), i, j, tmp;
