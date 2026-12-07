@@ -1,6 +1,7 @@
 // Shared by every board: keep an Android TV WebView awake, and fit the
 // 1920x1080 stage to the pixels that browser actually shows.
-// ?scale=0.6 or ?zoom=60 forces the size when the TV reports a bad viewport.
+// ?scale=0.6 or ?zoom=60 forces the size. ?debug=1 and ?sizeinfo=1 print the
+// viewport numbers large enough to read in a photo of the TV.
 (function () {
   var STAGE_W = 1920, STAGE_H = 1080;
   var q = {};
@@ -18,29 +19,27 @@
     if (s > 3) s = s / 100;
     return s;
   }
-  // Pick the visible CSS size. Some TV WebViews report the layout viewport in
-  // device pixels, so a 1920 stage is drawn 1:1 and only the top-left shows.
+  // Use the smallest real viewport (window, document, or visualViewport) and
+  // always center. Do not divide by devicePixelRatio: on the Onn BrowseHere
+  // box that cut the board to about half size.
   function measure(m) {
-    var w = num(m.innerW), h = num(m.innerH);
-    var cw = num(m.clientW), ch = num(m.clientH);
-    var vw = num(m.vvW), vh = num(m.vvH);
-    if (cw && ch && cw * ch < w * h) { w = cw; h = ch; }
-    if (vw && vh && vw * vh < w * h) { w = vw; h = vh; }
-    if (!w || !h) { w = cw || vw || 1920; h = ch || vh || 1080; }
-    var shrunk = false;
-    var dpr = num(m.dpr) || 1;
-    var sw = num(m.screenW), sh = num(m.screenH);
-    var tv = /Android|WebView|AFTB|AFTM|BRAVIA|CrKey|GoogleTV|ONN|TV/i.test(m.ua || '');
-    if (tv && dpr > 1.05 && sw && sh && Math.abs(w - sw) < sw * 0.08) {
-      var cssW = sw / dpr, cssH = sh / dpr;
-      if (cssW > 320 && cssH > 240 && cssW < w * 0.92) { w = cssW; h = cssH; shrunk = true; }
+    var sources = [], i, area, best;
+    function add(w, h) {
+      w = num(w); h = num(h);
+      if (w >= 200 && h >= 200) sources.push({ w: w, h: h });
     }
-    var override = m.override || 0;
+    add(m.innerW, m.innerH);
+    add(m.clientW, m.clientH);
+    add(m.vvW, m.vvH);
+    best = sources[0] || { w: 1920, h: 1080 };
+    area = best.w * best.h;
+    for (i = 1; i < sources.length; i++) {
+      if (sources[i].w * sources[i].h < area) { best = sources[i]; area = best.w * best.h; }
+    }
+    var w = best.w, h = best.h, override = m.override || 0;
     var s = override > 0 ? override : Math.min(w / STAGE_W, h / STAGE_H);
     if (!(s > 0)) s = 1;
-    var x = (override || shrunk) ? 0 : (w - STAGE_W * s) / 2;
-    var y = (override || shrunk) ? 0 : (h - STAGE_H * s) / 2;
-    return { w: w, h: h, s: s, x: x, y: y, shrunk: shrunk };
+    return { w: w, h: h, s: s, x: (w - STAGE_W * s) / 2, y: (h - STAGE_H * s) / 2 };
   }
   window.boardMeasure = measure;
 
@@ -66,6 +65,36 @@
     stage.style.webkitTransform = t;
     stage.style.transform = t;
     document.body.setAttribute('data-fit', Math.round(box.w) + 'x' + Math.round(box.h) + ' s=' + box.s.toFixed(3));
+    showSizeInfo(box);
+  }
+  function round(n) { return (typeof n === 'number' && isFinite(n)) ? (Math.round(n * 100) / 100) : 'none'; }
+  function showSizeInfo(box) {
+    var el = document.getElementById('sizeinfo');
+    if (q.debug !== '1' && q.sizeinfo !== '1') {
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+      return;
+    }
+    var vv = window.visualViewport, root = document.documentElement;
+    var lines = [
+      'inner ' + round(window.innerWidth) + ' x ' + round(window.innerHeight),
+      'client ' + round(root.clientWidth) + ' x ' + round(root.clientHeight),
+      'visual ' + (vv ? (round(vv.width) + ' x ' + round(vv.height) + '  scale ' + round(vv.scale)) : 'none'),
+      'screen ' + round(screen.width) + ' x ' + round(screen.height),
+      'avail ' + round(screen.availWidth) + ' x ' + round(screen.availHeight),
+      'dpr ' + round(window.devicePixelRatio),
+      'chosen ' + round(box.w) + ' x ' + round(box.h),
+      'scale ' + box.s.toFixed(3) + '   at ' + round(box.x) + ', ' + round(box.y),
+      navigator.userAgent || ''
+    ];
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'sizeinfo';
+      el.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(el);
+    }
+    var px = Math.max(36, Math.round(Math.min(window.innerWidth || 1280, window.innerHeight || 720) / 16));
+    el.style.cssText = 'position:fixed;left:0;top:0;z-index:40;max-width:100%;box-sizing:border-box;margin:0;padding:18px 22px;background:rgba(0,0,0,.9);color:#ffe14a;font:' + px + 'px/1.25 Arial,sans-serif;font-weight:700;white-space:pre-wrap;pointer-events:none;';
+    el.textContent = lines.join('\n');
   }
   window.boardFit = fit;
 
