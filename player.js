@@ -145,21 +145,49 @@
   }
   function adsToday(list, date) { var out = [], i; for (i = 0; i < list.length; i++) { if (forThisStore(list[i]) && adOn(list[i], date)) { out.push(list[i]); } } return out; }
   function isVideo(f) { return /\.(mp4|webm)$/i.test(f); }
-  var showing = null, preloaded = {}, FADE = 700, showGen = 0;
-  function clearStage() { while (stage.firstChild) { stage.removeChild(stage.firstChild); } showing = null; }
+  var showing = null, preloaded = {}, preloadOrder = [], imgPool = [], vidPool = [], FADE = 700, showGen = 0;
+  function takeEl(isVid) {
+    var pool = isVid ? vidPool : imgPool, i, el;
+    for (i = 0; i < pool.length; i++) {
+      if (pool[i] !== showing && !pool[i].parentNode) return pool[i];
+    }
+    el = document.createElement(isVid ? 'video' : 'img');
+    if (isVid) { el.muted = true; el.setAttribute('muted', ''); el.setAttribute('playsinline', ''); el.preload = 'auto'; }
+    pool.push(el);
+    return el;
+  }
+  function releaseMedia(el) {   // drop the decoded bitmap; Android WebView keeps it if src stays set
+    if (!el || el === showing) return;
+    el.onload = el.onerror = el.oncanplay = el.onended = el.ontimeupdate = null;
+    el.className = '';
+    if (el.tagName === 'VIDEO') { try { el.pause(); } catch (e) {} el.removeAttribute('src'); try { el.load(); } catch (e2) {} }
+    else el.removeAttribute('src');
+    if (el.parentNode) el.parentNode.removeChild(el);
+  }
+  function clearStage() {
+    var nodes = [], i;
+    for (i = 0; i < stage.childNodes.length; i++) nodes.push(stage.childNodes[i]);
+    showing = null;
+    for (i = 0; i < nodes.length; i++) releaseMedia(nodes[i]);
+  }
   function nextFrame(fn) { if (window.requestAnimationFrame) requestAnimationFrame(fn); else setTimeout(fn, 32); }
   function afterPaint(fn) { nextFrame(function () { nextFrame(fn); }); }
+  function dropPreload(file) {
+    var el = preloaded[file], at;
+    if (!el) return;
+    delete preloaded[file];
+    at = preloadOrder.indexOf(file);
+    if (at >= 0) preloadOrder.splice(at, 1);
+    releaseMedia(el);
+  }
   function preload(file) {
     if (!file || preloaded[file]) return;
-    var el;
-    if (isVideo(file)) {
-      el = document.createElement('video'); el.muted = true; el.setAttribute('muted', ''); el.setAttribute('playsinline', ''); el.preload = 'auto';
-      el.src = encodeURI(asset(file)); try { el.load(); } catch (e) {}
-    } else {
-      el = new Image(); el.src = encodeURI(asset(file));
-      if (el.decode) { el.decode().catch(function () {}); }
-    }
+    while (preloadOrder.length >= 2) dropPreload(preloadOrder[0]);
+    var el = takeEl(isVideo(file));
+    if (isVideo(file)) { el.src = encodeURI(asset(file)); try { el.load(); } catch (e) {} }
+    else { el.src = encodeURI(asset(file)); if (el.decode) el.decode().catch(function () {}); }
     preloaded[file] = el;
+    preloadOrder.push(file);
   }
   // What the following slide will be, without moving the playlist forward.
   function peekFile(deck, adList) {
@@ -173,28 +201,38 @@
     return null;
   }
   function show(file, done) {   // decode first, then crossfade. The slide on screen stays until the new one is painted.
-    var el, fired = false, old = showing, fromCache = preloaded[file], gen = ++showGen;
-    if (fromCache && !fromCache.parentNode) { el = fromCache; delete preloaded[file]; }
-    function fail() { if (fired || gen !== showGen) { return; } fired = true; clearTimeout(tm); done(false, null); }
+    var el, fired = false, old = showing, fromCache = preloaded[file], gen = ++showGen, at;
+    if (fromCache && !fromCache.parentNode) {
+      el = fromCache; delete preloaded[file];
+      at = preloadOrder.indexOf(file); if (at >= 0) preloadOrder.splice(at, 1);
+    }
+    function fail() {
+      if (fired) return;
+      if (gen !== showGen) { if (el && el._gen === gen && el !== showing) releaseMedia(el); return; }
+      fired = true; clearTimeout(tm); if (el && el !== showing) releaseMedia(el); done(false, null);
+    }
     function reveal() {
-      if (fired || gen !== showGen) { return; } fired = true; clearTimeout(tm);
+      if (fired || gen !== showGen) { if (!fired && el && el._gen === gen && el !== showing) releaseMedia(el); return; }
+      fired = true; clearTimeout(tm);
       if (!el.parentNode) stage.appendChild(el);   // on top of the current slide; do not remove that slide yet
       el.offsetWidth;                               // commit opacity 0 before the fade
       el.className = 'on';
       showing = el;
-      if (old && old !== el) { setTimeout(function () { if (old.parentNode && old !== showing) old.parentNode.removeChild(old); }, FADE + 60); }
+      if (old && old !== el) { setTimeout(function () { if (old !== showing) releaseMedia(old); }, FADE + 60); }
       done(true, el);
     }
     var tm = setTimeout(fail, 8000);
     if (isVideo(file)) {
-      if (!el) { el = document.createElement('video'); el.muted = true; el.setAttribute('muted', ''); el.setAttribute('playsinline', ''); el.preload = 'auto'; }
+      if (!el) el = takeEl(true);
+      el._gen = gen;
       function readyVid() { try { el.play(); } catch (e) {} afterPaint(reveal); }
       el.onerror = fail;
       el.oncanplay = readyVid;
       if (!el.getAttribute('src')) { el.src = encodeURI(asset(file)); try { el.load(); } catch (e2) {} }
       if (el.readyState >= 2) readyVid();
     } else {
-      if (!el) el = new Image();
+      if (!el) el = takeEl(false);
+      el._gen = gen;
       function readyImg() {
         if (el.decode) { el.decode().then(function () { afterPaint(reveal); }).catch(function () { if (el.naturalWidth) afterPaint(reveal); else fail(); }); }
         else afterPaint(reveal);
@@ -206,7 +244,8 @@
     }
   }
 
-  function wait(sec, cb) { document.body.setAttribute('data-log', logArr.join(';')); setTimeout(cb, sec * 1000 / SPEED); }
+  function remember(line) { logArr.push(line); if (logArr.length > 40) logArr.splice(0, logArr.length - 40); }
+  function wait(sec, cb) { document.body.setAttribute('data-log', logArr.slice(-8).join(';')); setTimeout(cb, sec * 1000 / SPEED); }
   // A video with no "seconds" plays through. If it errors or stops advancing, skip after 3 minutes.
   function playUntilEnd(el, file, done) {
     var finished = false, timer, next = done || step;
@@ -214,13 +253,13 @@
       if (finished) { return; }
       finished = true;
       clearTimeout(timer);
-      if (why) { logArr.push(why + ' ' + file); }
+      if (why) remember(why + ' ' + file);
       next();
     }
     function arm() { clearTimeout(timer); timer = setTimeout(function () { go('STALLED'); }, 3 * 60 * 1000); }
-    el.addEventListener('timeupdate', arm);
-    el.addEventListener('ended', function () { go(); });
-    el.addEventListener('error', arm);
+    el.ontimeupdate = arm;
+    el.onended = function () { go(); };
+    el.onerror = arm;
     arm();
     if (el.ended) { go(); }
   }
@@ -310,7 +349,7 @@
     if (!pick.deck || !sched.decks[pick.deck]) {      // outside all windows -> blank (or a deck named in "outsideWindows")
       var out = sched.outsideWindows;
       if (out && out !== 'blank' && sched.decks[out]) { pick = { deck: out, why: 'outside windows -> ' + out }; }
-      else { clearStage(); lastDeck = ''; lastFile = ''; dbg.textContent = 'time: ' + stamp + '\ndeck: (blank)  ' + pick.why; logArr.push('blank'); wait(10, step); return; }
+      else { clearStage(); lastDeck = ''; lastFile = ''; dbg.textContent = 'time: ' + stamp + '\ndeck: (blank)  ' + pick.why; remember('blank'); wait(10, step); return; }
     }
     deck = sched.decks[pick.deck];
     if (pick.deck !== lastDeck) { deckPos = 0; sinceAd = 0; lastFile = ''; lastDeck = pick.deck; }
@@ -325,15 +364,15 @@
       else { item = takeQueuedAd(adList); kind = 'ad'; }
       sinceAd = 0;
     } else if (hasSlides) { item = deck.slides[deckPos++ % deck.slides.length]; sinceAd++; }
-    else { clearStage(); lastFile = ''; dbg.textContent = 'time: ' + stamp + '\ndeck: ' + pick.deck + ' (no slides)'; logArr.push('blank'); wait(10, step); return; }
+    else { clearStage(); lastFile = ''; dbg.textContent = 'time: ' + stamp + '\ndeck: ' + pick.deck + ' (no slides)'; remember('blank'); wait(10, step); return; }
     lastFile = item.file;
     preload(peekFile(deck, adList));   // fetch and decode the following slide while this one is up
     var isVid = isVideo(item.file), hasSeconds = item.seconds != null && item.seconds !== '';
     var secs = hasSeconds ? item.seconds : 10;   // pictures with a blank Seconds cell use 10s; videos do not
     dbg.textContent = 'time: ' + stamp + '\ndeck: ' + pick.deck + '  (' + pick.why + ')\nshowing: ' + kind + ' - ' + item.file;
-    logArr.push(pick.deck + '|' + kind + '|' + item.file);
+    remember(pick.deck + '|' + kind + '|' + item.file);
     show(item.file, function (ok, el) {
-      if (!ok) { logArr.push('SKIPPED ' + item.file); wait(1, step); return; }
+      if (!ok) { remember('SKIPPED ' + item.file); wait(1, step); return; }
       if (isVid && !hasSeconds) { playUntilEnd(el, item.file); return; }
       wait(secs, step); });
   }
@@ -342,9 +381,22 @@
     window.__board = { show: show, preload: preload, isVideo: isVideo, resolveWindow: resolveWindow, playUntilEnd: playUntilEnd, fit: fit, holidayDate: holidayDate, pickDeck: pickDeck, atTime: atTime };
     return;
   }
+  var reloading = false;
+  function safeReload() {   // a failed reload drops this browser back to its bookmarks page
+    if (reloading || navigator.onLine === false) return;
+    var sep = location.href.indexOf('?') >= 0 ? '&' : '?';
+    var x = new XMLHttpRequest();
+    x.open('GET', location.href + sep + '_ok=' + new Date().getTime(), true);
+    x.timeout = 8000;
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4 || reloading) return;
+      if (x.status === 200 && x.responseText && x.responseText.indexOf('<html') >= 0) { reloading = true; location.reload(); }
+    };
+    try { x.send(); } catch (e) {}
+  }
   loadSchedule(step);
   setInterval(function () { loadSchedule(); }, 5 * 60 * 1000);      // pick up schedule changes
-  if (!TEST) { setInterval(function () { var n = now(); if (n.min === 240) { location.reload(); } }, 60000); }  // refresh page code ~4 AM
+  if (!TEST) { setInterval(function () { var n = now(); if (n.min === 240) safeReload(); }, 60000); }  // refresh page code ~4 AM, only if the page itself loads
   // OPTIONAL offline cache; ignored by browsers that don't support it
   try { if (!TEST && 'serviceWorker' in navigator && /^https?:/.test(location.protocol)) { navigator.serviceWorker.register(asset('sw.js')); } } catch (e) {}
 })();

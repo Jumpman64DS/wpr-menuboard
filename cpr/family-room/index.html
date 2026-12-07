@@ -139,6 +139,16 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
   }
   // Fade the new scene in over the one already on screen. The new scene stays
   // invisible until its pictures are decoded, so the TV never flashes empty.
+  function releaseBox(node) {
+    if (!node || !node.querySelectorAll) return;
+    var list = node.querySelectorAll('img,video'), i, el;
+    for (i = 0; i < list.length; i++) {
+      el = list[i];
+      el.onload = el.onerror = el.oncanplay = el.onended = el.ontimeupdate = null;
+      if (el.tagName === 'VIDEO') { try { el.pause(); } catch (e) {} el.removeAttribute('src'); try { el.load(); } catch (e2) {} }
+      else el.removeAttribute('src');
+    }
+  }
   function present(fill, shown) {
     var job = ++presentToken, back = front ? 0 : 1, pane = panes[back], old = panes[front];
     var fadeMs = Math.max(200, Math.round(800 / SPEED));
@@ -146,6 +156,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
     pane.style.transition = 'none';
     pane.style.opacity = '0';
     pane.style.zIndex = '3';
+    releaseBox(pane);
     pane.innerHTML = '';
     var nodes = fill(pane) || [];
     whenReady(nodes, function () {
@@ -171,6 +182,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;background:#1a120c;overflow:
           old.style.transition = 'none';
           old.style.opacity = '0';
           old.style.zIndex = '1';
+          releaseBox(old);
           old.innerHTML = '';
           pane.style.zIndex = '2';
         }, fadeMs + 40);

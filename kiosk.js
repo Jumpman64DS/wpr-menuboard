@@ -10,6 +10,11 @@
     var kv = p.split('=');
     q[kv[0]] = decodeURIComponent(kv[1] || '');
   });
+  var bootAt = new Date().getTime();
+  var scriptSrc = document.currentScript && document.currentScript.src;
+  var AWAKE_MP4 = scriptSrc ? scriptSrc.replace(/kiosk\.js(?:\?.*)?$/, 'awake.mp4') : 'awake.mp4';
+  var wakeLock = null, wakeVideo = null, wakeMode = 'none';
+  var wakeError = '', playError = '', wakeAdvanced = false, wakeLastTime = -1;
 
   function num(v) { return (typeof v === 'number' && isFinite(v) && v > 0) ? v : 0; }
   function parseScale() {
@@ -84,6 +89,14 @@
       'dpr ' + round(window.devicePixelRatio),
       'chosen ' + round(box.w) + ' x ' + round(box.h),
       'scale ' + box.s.toFixed(3) + '   at ' + round(box.x) + ', ' + round(box.y),
+      'wake api ' + (navigator.wakeLock ? 'yes' : 'no'),
+      'wake held ' + (wakeLock && !wakeLock.released ? 'yes' : 'no') + (wakeError ? '  ' + wakeError : ''),
+      'video ' + wakeMode + (wakeVideo ? ('  ' + (wakeVideo.paused ? 'paused' : 'playing') + '  time ' + round(wakeVideo.currentTime) + '  advancing ' + (wakeAdvanced ? 'yes' : 'no')) : ''),
+      playError ? ('play error ' + playError) : 'play error none',
+      'uptime ' + Math.round((new Date().getTime() - bootAt) / 1000) + 's',
+      'nodes ' + document.getElementsByTagName('*').length,
+      'heap ' + (window.performance && performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB' : 'n/a'),
+      'last error ' + (window.__lastError || 'none'),
       navigator.userAgent || ''
     ];
     if (!el) {
@@ -98,23 +111,54 @@
   }
   window.boardFit = fit;
 
-  var wakeLock = null, wakeVideo = null, wakeOn = false;
+  // Same keep-awake as menus.pranch.me/assets/js/keep-awake.js: a 2x2 canvas
+  // stream in a 2px video at the bottom-right, opacity 0.01, z-index -1.
+  // If this WebView has no captureStream, that same element plays awake.mp4.
   function requestWakeLock() {
     if (!navigator.wakeLock || document.visibilityState === 'hidden') return;
     if (wakeLock && !wakeLock.released) return;
+    wakeError = '';
     try {
       var pending = navigator.wakeLock.request('screen');
       if (pending && pending.then) {
         pending.then(function (sentinel) {
           wakeLock = sentinel;
+          wakeError = '';
           if (sentinel.addEventListener) sentinel.addEventListener('release', function () { wakeLock = null; });
-        }, function () {});
+          showSizeInfo(measure(metrics()));
+        }, function (err) {
+          wakeLock = null;
+          wakeError = (err && err.message) ? err.message : 'request failed';
+          showSizeInfo(measure(metrics()));
+        });
       }
-    } catch (e) {}
+    } catch (e) {
+      wakeError = e && e.message ? e.message : 'request failed';
+    }
   }
-  // Chromium only treats a playing video as a wake lock when it is actually
-  // visible and at least about 200x140 CSS pixels. Opacity 0.01 stays invisible
-  // on top of the board, and the video sits behind the stage so fades are unchanged.
+  function noteTime() {
+    if (!wakeVideo) return;
+    var t = wakeVideo.currentTime || 0;
+    if (wakeLastTime >= 0 && t > wakeLastTime + 0.05) wakeAdvanced = true;
+    wakeLastTime = t;
+  }
+  function playWake() {
+    if (!wakeVideo) return;
+    var pending = wakeVideo.play();
+    if (pending && pending.then) {
+      pending.then(function () { playError = ''; noteTime(); }, function (err) {
+        playError = (err && err.message) ? err.message : 'play failed';
+        if (wakeMode === 'stream') useFile();
+      });
+    }
+  }
+  function useFile() {
+    if (!wakeVideo || wakeMode === 'file') return;
+    wakeMode = 'file';
+    try { wakeVideo.srcObject = null; } catch (e) {}
+    wakeVideo.src = AWAKE_MP4;
+    playWake();
+  }
   function startVideoKeepAlive() {
     if (wakeVideo) return;
     var video = document.createElement('video');
@@ -124,40 +168,57 @@
     video.defaultMuted = true;
     video.setAttribute('muted', '');
     video.setAttribute('playsinline', '');
+    video.playsInline = true;
     video.autoplay = true;
     video.loop = true;
-    video.controls = false;
-    if ('disablePictureInPicture' in video) video.disablePictureInPicture = true;
-    video.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;min-width:240px;min-height:180px;opacity:0.01;pointer-events:none;z-index:0;object-fit:cover;';
+    video.style.cssText = 'position:fixed;bottom:0;right:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1;';
     var canvas = document.createElement('canvas');
-    canvas.width = 16;
-    canvas.height = 16;
+    canvas.width = 2;
+    canvas.height = 2;
+    var streamed = false;
     if (canvas.captureStream && canvas.getContext) {
       var ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      var toggle = false;
-      var draw = function () {
-        toggle = !toggle;
-        ctx.fillStyle = toggle ? '#000000' : '#010101';
-        ctx.fillRect(0, 0, 16, 16);
-      };
-      draw();
-      try { video.srcObject = canvas.captureStream(1); } catch (e) { return; }
-      setInterval(draw, 1000);
-    } else return;
-    var stage = document.getElementById('stage');
-    if (stage && stage.parentNode) stage.parentNode.insertBefore(video, stage);
-    else document.body.appendChild(video);
-    wakeVideo = video;
-    var play = function () {
-      var p = video.play();
-      if (p && p.then) p.then(function () { wakeOn = true; }, function () {});
-      else wakeOn = true;
-    };
-    play();
-    ['click', 'touchstart', 'keydown'].forEach(function (evt) {
-      document.addEventListener(evt, function () { if (!wakeOn) play(); }, false);
+      if (ctx) {
+        var toggle = false;
+        var drawTick = function () {
+          toggle = !toggle;
+          ctx.fillStyle = toggle ? '#000000' : '#010101';
+          ctx.fillRect(0, 0, 2, 2);
+        };
+        drawTick();
+        try {
+          video.srcObject = canvas.captureStream(1);
+          streamed = true;
+          wakeMode = 'stream';
+          setInterval(drawTick, 1000);
+        } catch (e) {
+          playError = e && e.message ? e.message : 'captureStream failed';
+        }
+      }
+    }
+    if (!streamed) {
+      wakeMode = 'file';
+      video.src = AWAKE_MP4;
+    }
+    video.addEventListener('timeupdate', noteTime);
+    video.addEventListener('pause', playWake);
+    video.addEventListener('stalled', playWake);
+    video.addEventListener('error', function () {
+      playError = 'media error';
+      if (wakeMode === 'stream') useFile();
     });
+    if (document.body) document.body.appendChild(video);
+    wakeVideo = video;
+    playWake();
+    ['click', 'touchstart', 'keydown'].forEach(function (evt) {
+      document.addEventListener(evt, playWake, false);
+    });
+    setInterval(function () {
+      if (!wakeVideo) return;
+      noteTime();
+      if (wakeVideo.paused || !wakeAdvanced) playWake();
+      if (q.debug === '1' || q.sizeinfo === '1') showSizeInfo(measure(metrics()));
+    }, 5000);
   }
   function boot() {
     fit();
@@ -180,6 +241,13 @@
   window.addEventListener('focus', requestWakeLock);
   setInterval(requestWakeLock, 60000);
   var ticks = 0, timer = setInterval(function () { fit(); if (++ticks >= 20) clearInterval(timer); }, 250);
+  window.addEventListener('error', function (e) {
+    window.__lastError = (e && (e.message || (e.error && e.error.message))) || 'error';
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    var reason = e && e.reason;
+    window.__lastError = (reason && reason.message) ? reason.message : 'unhandled rejection';
+  });
   if (document.body) boot();
   else document.addEventListener('DOMContentLoaded', boot);
 })();
