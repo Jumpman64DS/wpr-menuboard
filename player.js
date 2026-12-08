@@ -21,13 +21,21 @@
   fit();
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
-  function now() {  // {date, dow (1=Mon..7=Sun), min since midnight}, in the TV's own time zone (or the simulated time)
-    if (testBase !== null) {
-      var d = new Date(testBase + (new Date().getTime() - T0) * SPEED);
-      return { date: d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()), dow: d.getUTCDay() || 7, min: d.getUTCHours() * 60 + d.getUTCMinutes() };
-    }
-    var l = new Date();
-    return { date: l.getFullYear() + '-' + pad(l.getMonth() + 1) + '-' + pad(l.getDate()), dow: l.getDay() || 7, min: l.getHours() * 60 + l.getMinutes() };
+  function simMs() {
+    if (testBase !== null) return testBase + (new Date().getTime() - T0) * SPEED;
+    return new Date().getTime();
+  }
+  function now() {  // {date, dow (1=Mon..7=Sun), min since midnight, sec}, TV time or the simulated clock
+    var d = new Date(simMs()), utc = testBase !== null;
+    var y = utc ? d.getUTCFullYear() : d.getFullYear(), mo = utc ? d.getUTCMonth() : d.getMonth(), da = utc ? d.getUTCDate() : d.getDate();
+    var h = utc ? d.getUTCHours() : d.getHours(), mi = utc ? d.getUTCMinutes() : d.getMinutes(), se = utc ? d.getUTCSeconds() : d.getSeconds();
+    return { date: y + '-' + pad(mo + 1) + '-' + pad(da), dow: (utc ? d.getUTCDay() : d.getDay()) || 7, min: h * 60 + mi, sec: se };
+  }
+  function clockStamp(n) { return n.date + ' dow' + n.dow + ' ' + pad(Math.floor(n.min / 60)) + ':' + pad(n.min % 60) + ':' + pad(n.sec); }
+  function waitSim(sec, cb) {   // sec of simulated clock, so a fade or a decode does not add to the slide
+    var due = simMs() + sec * 1000, speed = testBase !== null ? SPEED : 1;
+    var left = (due - simMs()) / speed;
+    setTimeout(cb, left > 0 ? left : 0);
   }
   function mins(s) { var p = s.split(':'); return +p[0] * 60 + +p[1]; }
   function inList(a, v) { for (var i = 0; i < a.length; i++) { if (a[i] === v) return true; } return false; }
@@ -146,15 +154,40 @@
   function adsToday(list, date) { var out = [], i; for (i = 0; i < list.length; i++) { if (forThisStore(list[i]) && adOn(list[i], date)) { out.push(list[i]); } } return out; }
   function isVideo(f) { return /\.(mp4|webm)$/i.test(f); }
   var showing = null, preloaded = {}, preloadOrder = [], imgPool = [], vidPool = [], FADE = 700, showGen = 0;
+  function held(el) {   // still owned by the preload map, on screen, or fading out
+    var k;
+    if (!el || el === showing || el.parentNode) return true;
+    for (k in preloaded) if (preloaded[k] === el) return true;
+    return false;
+  }
   function takeEl(isVid) {
     var pool = isVid ? vidPool : imgPool, i, el;
     for (i = 0; i < pool.length; i++) {
-      if (pool[i] !== showing && !pool[i].parentNode) return pool[i];
+      if (!held(pool[i])) return pool[i];
     }
     el = document.createElement(isVid ? 'video' : 'img');
     if (isVid) { el.muted = true; el.setAttribute('muted', ''); el.setAttribute('playsinline', ''); el.preload = 'auto'; }
     pool.push(el);
     return el;
+  }
+  function fileUrl(file) { return encodeURI(asset(file)); }
+  function sameSrc(el, file) {
+    if (!el) return false;
+    var url = fileUrl(file), attr = el.getAttribute('src') || '';
+    if (attr === url || attr === file) return true;
+    if (!el.src) return false;
+    var a = document.createElement('a');
+    a.href = url;
+    return el.src === a.href;
+  }
+  function unalias(el) {   // one element must never be the preload for two files
+    var k, at, doomed = [];
+    for (k in preloaded) if (preloaded[k] === el) doomed.push(k);
+    for (k = 0; k < doomed.length; k++) {
+      delete preloaded[doomed[k]];
+      at = preloadOrder.indexOf(doomed[k]);
+      if (at >= 0) preloadOrder.splice(at, 1);
+    }
   }
   function releaseMedia(el) {   // drop the decoded bitmap; Android WebView keeps it if src stays set
     if (!el || el === showing) return;
@@ -184,8 +217,12 @@
     if (!file || preloaded[file]) return;
     while (preloadOrder.length >= 2) dropPreload(preloadOrder[0]);
     var el = takeEl(isVideo(file));
-    if (isVideo(file)) { el.src = encodeURI(asset(file)); try { el.load(); } catch (e) {} }
-    else { el.src = encodeURI(asset(file)); if (el.decode) el.decode().catch(function () {}); }
+    unalias(el);
+    if (!sameSrc(el, file)) {
+      el.src = fileUrl(file);
+      if (isVideo(file)) { try { el.load(); } catch (e) {} }
+      else if (el.decode) el.decode().catch(function () {});
+    }
     preloaded[file] = el;
     preloadOrder.push(file);
   }
@@ -201,10 +238,11 @@
     return null;
   }
   function show(file, done) {   // decode first, then crossfade. The slide on screen stays until the new one is painted.
-    var el, fired = false, old = showing, fromCache = preloaded[file], gen = ++showGen, at;
-    if (fromCache && !fromCache.parentNode) {
+    var el, fired = false, old = showing, fromCache = preloaded[file], gen = ++showGen, at, url = fileUrl(file);
+    if (fromCache && !fromCache.parentNode && sameSrc(fromCache, file)) {
       el = fromCache; delete preloaded[file];
       at = preloadOrder.indexOf(file); if (at >= 0) preloadOrder.splice(at, 1);
+      unalias(el);
     }
     function fail() {
       if (fired) return;
@@ -213,10 +251,12 @@
     }
     function reveal() {
       if (fired || gen !== showGen) { if (!fired && el && el._gen === gen && el !== showing) releaseMedia(el); return; }
+      if (!sameSrc(el, file)) { fail(); return; }   // never start this slide's timer on the previous picture
       fired = true; clearTimeout(tm);
       if (!el.parentNode) stage.appendChild(el);   // on top of the current slide; do not remove that slide yet
       el.offsetWidth;                               // commit opacity 0 before the fade
       el.className = 'on';
+      el.setAttribute('data-file', file);
       showing = el;
       if (old && old !== el) { setTimeout(function () { if (old !== showing) releaseMedia(old); }, FADE + 60); }
       done(true, el);
@@ -225,22 +265,35 @@
     if (isVideo(file)) {
       if (!el) el = takeEl(true);
       el._gen = gen;
-      function readyVid() { try { el.play(); } catch (e) {} afterPaint(reveal); }
-      el.onerror = fail;
-      el.oncanplay = readyVid;
-      if (!el.getAttribute('src')) { el.src = encodeURI(asset(file)); try { el.load(); } catch (e2) {} }
-      if (el.readyState >= 2) readyVid();
+      el.setAttribute('data-file', file);
+      function readyVid() {
+        if (el.getAttribute('data-file') !== file) return;
+        try { el.play(); } catch (e) {}
+        reveal();
+      }
+      el._token = (el._token || 0) + 1;
+      var token = el._token;
+      function still() { return token === el._token && el._gen === gen && el.getAttribute('data-file') === file && sameSrc(el, file); }
+      el.onerror = function () { if (still()) fail(); };
+      el.oncanplay = function () { if (still() && el.readyState >= 2) readyVid(); };
+      if (!sameSrc(el, file)) { el.src = url; try { el.load(); } catch (e2) {} }
+      else if (el.readyState >= 2) readyVid();
     } else {
       if (!el) el = takeEl(false);
       el._gen = gen;
+      el._token = (el._token || 0) + 1;
+      var token = el._token;
+      function still() { return token === el._token && el._gen === gen && el.getAttribute('data-file') === file && sameSrc(el, file); }
       function readyImg() {
-        if (el.decode) { el.decode().then(function () { afterPaint(reveal); }).catch(function () { if (el.naturalWidth) afterPaint(reveal); else fail(); }); }
-        else afterPaint(reveal);
+        if (!still()) return;
+        if (el.naturalWidth) reveal();
+        else fail();
       }
-      el.onerror = fail;
-      el.onload = readyImg;
-      if (!el.getAttribute('src')) el.src = encodeURI(asset(file));
-      if (el.complete && el.naturalWidth) readyImg();
+      el.onerror = function () { if (token === el._token && el._gen === gen) fail(); };
+      el.onload = function () { if (still()) readyImg(); };
+      el.setAttribute('data-file', file);
+      if (!sameSrc(el, file)) el.src = url;
+      else if (el.complete && el.naturalWidth) readyImg();
     }
   }
 
@@ -363,18 +416,46 @@
       if (takeMenu) { item = { file: rot.file, seconds: rot.seconds || 10 }; kind = 'menu'; }
       else { item = takeQueuedAd(adList); kind = 'ad'; }
       sinceAd = 0;
-    } else if (hasSlides) { item = deck.slides[deckPos++ % deck.slides.length]; sinceAd++; }
+    } else if (hasSlides) { item = deck.slides[deckPos % deck.slides.length]; kind = 'price'; }
     else { clearStage(); lastFile = ''; dbg.textContent = 'time: ' + stamp + '\ndeck: ' + pick.deck + ' (no slides)'; remember('blank'); wait(10, step); return; }
+    beginSlide(item, kind, deck, adList, stamp, pick);
+  }
+  var priceFails = 0;
+  function beginSlide(item, kind, deck, adList, stamp, pick) {
+    var peekSince = sinceAd, peekPos = deckPos, ahead;
+    if (kind === 'price') { peekSince = sinceAd + 1; peekPos = deckPos + 1; }
+    sinceAd = peekSince; deckPos = peekPos;
+    ahead = peekFile(deck, adList);
+    sinceAd = kind === 'price' ? sinceAd - 1 : sinceAd;
+    deckPos = kind === 'price' ? deckPos - 1 : deckPos;
     lastFile = item.file;
-    preload(peekFile(deck, adList));   // fetch and decode the following slide while this one is up
+    preload(ahead);
     var isVid = isVideo(item.file), hasSeconds = item.seconds != null && item.seconds !== '';
     var secs = hasSeconds ? item.seconds : 10;   // pictures with a blank Seconds cell use 10s; videos do not
-    dbg.textContent = 'time: ' + stamp + '\ndeck: ' + pick.deck + '  (' + pick.why + ')\nshowing: ' + kind + ' - ' + item.file;
-    remember(pick.deck + '|' + kind + '|' + item.file);
+    if (dbg) dbg.textContent = 'time: ' + stamp + '\ndeck: ' + pick.deck + '  (' + pick.why + ')\nshowing: ' + kind + ' - ' + item.file;
     show(item.file, function (ok, el) {
-      if (!ok) { remember('SKIPPED ' + item.file); wait(1, step); return; }
+      var painted = (el && (el.getAttribute('src') || el.getAttribute('data-file'))) || '';
+      if (dbg) dbg.textContent += '\npainted: ' + (painted || '(none)');
+      if (!ok) {
+        remember('SKIPPED|' + kind + '|' + item.file);
+        if ((kind === 'price' || kind === 'menu') && priceFails < 1) {
+          priceFails++;
+          wait(0.2, function () { beginSlide(item, kind, deck, adList, stamp, pick); });
+          return;
+        }
+        if (kind === 'price') deckPos++;   // skip the broken price; do not count it, so the next slide is not another ad
+        priceFails = 0;
+        wait(1, step);
+        return;
+      }
+      priceFails = 0;
+      if (kind === 'price') { deckPos++; sinceAd++; }
+      var shown = now();
+      remember(clockStamp(shown) + '|' + pick.deck + '|' + kind + '|' + secs + '|' + item.file + '|painted ' + painted);
+      if (dbg) dbg.textContent = 'time: ' + clockStamp(shown) + '\ndeck: ' + pick.deck + '  (' + pick.why + ')\nshowing: ' + kind + ' - ' + item.file + '\npainted: ' + painted;
       if (isVid && !hasSeconds) { playUntilEnd(el, item.file); return; }
-      wait(secs, step); });
+      waitSim(secs, step);
+    });
   }
 
   if (ADTEST) {   // test.html drives the playlist; the stage, fade, and video playback above stay the store's
